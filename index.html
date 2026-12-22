@@ -1,35 +1,227 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mi pulsera</title>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data:;connect-src 'none'">
+<title>Cómo amanecí</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0f22);--ink:light-dark(#10142b,#eef1ff);--mut:light-dark(#525873,#a9b1d6);--line:light-dark(#d9ddec,#2b3358);--act:light-dark(#2340e0,#8fa2ff);--acton:light-dark(#fff,#0b0f22)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0f22);--ink:light-dark(#10142b,#eef1ff);--mut:light-dark(#525873,#a9b1d6);--line:light-dark(#c9cee3,#343c66);--blue:light-dark(#2340e0,#24349c);--on:#fff;--act:light-dark(#2340e0,#8fa2ff);--acton:light-dark(#fff,#0b0f22);--p1:#ffd166;--p2:#ff9457;--p3:#ff4d5e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0 auto;max-width:720px;padding:28px 18px 60px;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
-h1{font-size:34px;line-height:1.1;margin:0 0 8px}h2{font-size:23px;line-height:1.2;margin:36px 0 10px}p{margin:6px 0}
-.mut{color:var(--mut);font-size:15px}[hidden]{display:none!important}
-button{font:inherit;font-weight:650;min-height:50px;width:100%;margin:8px 0;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:none;color:inherit;cursor:pointer}
-button.main{background:var(--act);border-color:var(--act);color:var(--acton);font-weight:750}
-button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--act);outline-offset:2px}
-#estado{font-size:19px;font-weight:700;margin:14px 0 6px}progress{width:100%;height:10px;accent-color:var(--act)}
-#avisos p{border-left:4px solid var(--act);padding:4px 12px}
-.big{font-size:44px;font-weight:800;line-height:1.1;margin:0}
-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:14px 18px;margin:16px 0}dt{color:var(--mut);font-size:15px}dd{margin:0;font-size:21px;font-weight:700}
-svg{width:100%;display:block;touch-action:pan-y}svg text{fill:var(--mut);font:12px system-ui,sans-serif}.g{stroke:var(--line)}.m{fill:var(--act)}.l{fill:none;stroke:var(--act);stroke-width:2;stroke-linejoin:round}.x{stroke:var(--ink)}
-.tip{min-height:24px;font-size:15px;font-weight:650}
-details{margin-top:28px}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:650}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}
-</style></head><body>
-<h1>Mi pulsera</h1>
-<p>Lee el sueño y las pulsaciones de tu H7. Los datos quedan en esta pantalla: no se mandan a ningún lado.</p>
-<p class="mut">Antes de empezar, cerrá GBand y apagá el Bluetooth del iPhone para que suelte la pulsera.</p>
-<button id="leer" class="main">Leer mi pulsera</button>
-<button id="todos" hidden>No aparece: mostrar todos</button>
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+.band{padding:28px max(5vw,16px)}.in{max-width:760px;margin:auto}
+h1,h2{line-height:1.08;margin:0;font-weight:800;text-wrap:balance}h1{font-size:36px}h2{font-size:25px;margin-bottom:14px}
+p{margin:6px 0}small,.mut{color:var(--mut);font-size:14px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:none;padding:8px 12px}
+button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--acton);font-weight:700}
+:focus-visible{outline:3px solid var(--p2);outline-offset:2px}
+input,textarea{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);-webkit-appearance:none;appearance:none}
+.f{margin:0 0 22px;border:0;padding:0}.f>legend,label{display:block;font-weight:650;margin-bottom:7px;padding:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.row{display:flex;flex-wrap:wrap;gap:8px}
+.ten{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}@media(min-width:620px){.ten{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.ends{display:flex;justify-content:space-between}
+.main{background:var(--act);color:var(--acton);border-color:var(--act);font-weight:750;width:100%;min-height:56px;font-size:18px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+h3{font-size:19px;line-height:1.2;margin:28px 0 8px}progress{width:100%;height:10px;accent-color:var(--act)}
+#estado{font-weight:700;margin-top:10px}#avisos p{border-left:4px solid var(--p2);padding:4px 12px}
+#pulsera .big{font-size:42px;font-weight:800;line-height:1.1;margin:0}
+#pulsera dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px 18px;margin:14px 0}#pulsera dt{color:var(--mut);font-size:14px}#pulsera dd{margin:0;font-size:20px;font-weight:700}
+#pulsera svg{width:100%;display:block;touch-action:pan-y}#pulsera svg text{fill:var(--mut);font:12px system-ui,sans-serif}#pulsera .g{stroke:var(--line)}#pulsera .m{fill:var(--act)}#pulsera .l{fill:none;stroke:var(--act);stroke-width:2;stroke-linejoin:round}#pulsera .x{stroke:var(--ink)}
+.tip{min-height:24px;font-size:14px;font-weight:650}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:650}details button{width:100%;margin:5px 0}button:disabled{opacity:.5;cursor:default}
+</style>
+</head><body>
+<header class="band" style="padding-bottom:6px"><div class="in"><h1>Cómo amanecí</h1><p class="mut">Leé la pulsera, completá lo que falta y pasame el resumen.</p></div></header>
+<main>
+<section class="band" id="pulsera" style="padding-bottom:0"><div class="in">
+<h2>Tu pulsera</h2>
+<p class="mut">Cerrá GBand antes de leer. Si usás la compu, apagá también el Bluetooth del iPhone.</p>
+<button type="button" class="main" id="leer">Leer mi pulsera</button>
+<button type="button" id="todos" style="width:100%;margin-top:8px" hidden>No aparece: mostrar todos</button>
 <div id="estado" role="status"></div><progress id="barra" max="100" value="0" hidden aria-label="Avance de la lectura"></progress>
-<div id="avisos"></div>
-<main id="res" hidden></main>
-<div id="salida" hidden><h2>Pasámelo por el chat</h2>
-<button id="copiar" class="main">Copiar resumen</button><button id="bajar">Descargar todos los datos</button></div>
-<details><summary>Registro técnico</summary><p class="mut">Solo hace falta si algo sale mal.</p><button id="copiarlog">Copiar registro</button><pre id="log"></pre></details>
+<div id="avisos"></div><div id="pres" hidden></div>
+</div></section>
+<section class="band"><div class="in">
+<h2>Cómo dormiste</h2><p class="mut" id="origen" style="margin-bottom:14px">Si leés la pulsera, las horas se completan solas.</p>
+<div class="f"><label for="fecha">Mañana del</label><input type="date" id="fecha"></div>
+<div class="f two"><div><label for="dormi">Me dormí a las</label><input type="time" id="dormi"></div><div><label for="desperte">Me desperté a las</label><input type="time" id="desperte"></div></div>
+<p id="horas" aria-live="polite" style="font-size:22px;font-weight:800;margin:-8px 0 20px"></p>
+<fieldset class="f"><legend>¿Qué tan bien sentís que dormiste?</legend><div class="row" data-one="calidad"></div></fieldset>
+<fieldset class="f"><legend>¿Cuántas veces te despertaste?</legend><div class="row" data-one="veces"></div></fieldset>
+<fieldset class="f" style="margin-bottom:0"><legend>Energía ahora</legend><div class="ten" data-one="energia"></div><div class="ends"><small>Sin nafta</small><small>A full</small></div></fieldset>
+</div></section>
 
+<style>
+.body{background:var(--blue);color:var(--on)}.body .mut{color:#dfe5ff}
+.body button{border-color:#ffffff80}.body button[aria-pressed=true]{background:#fff;color:#1b2f9e;border-color:#fff}
+.figs{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;margin-top:10px}.figs svg{width:min(236px,72vw);display:block}
+.figs figure{margin:0;text-align:center}.figs figcaption{display:none}
+.figs:not(.back) .fb,.figs.back .ff{display:none}
+@media(min-width:680px){.figs{grid-template-columns:1fr 1fr}.figs .fb,.figs .ff{display:block!important}.figs figcaption{display:block;font-weight:700}#lado{display:none}}
+.z{fill:#cfd8ff;stroke:var(--blue);stroke-width:1.2;cursor:pointer;outline:none}.z:focus-visible{stroke:#fff;stroke-width:3}
+.z[data-n="1"]{fill:var(--p1)}.z[data-n="2"]{fill:var(--p2)}.z[data-n="3"]{fill:var(--p3)}
+#dol button{background:var(--c);color:#1a0d10;border:0;font-weight:650}
+</style>
+<section class="band body"><div class="in">
+<h2>¿Te duele algo?</h2>
+<p class="mut">Tocá la zona: una vez es leve, dos moderado, tres fuerte. Con otro toque se borra.</p>
+<div class="two" id="lado" style="margin-top:14px"><button type="button" id="bf" aria-pressed="true">Frente</button><button type="button" id="bb" aria-pressed="false">Espalda</button></div>
+<div class="figs" id="figs"><figure class="ff"><figcaption>Frente</figcaption><svg id="sf" viewBox="26 2 148 400" role="group" aria-label="Cuerpo de frente"></svg></figure><figure class="fb"><figcaption>Espalda</figcaption><svg id="sb" viewBox="26 2 148 400" role="group" aria-label="Cuerpo de espalda"></svg></figure></div>
+<div class="row" id="dol" aria-live="polite" style="margin-top:14px"></div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>El entrenamiento de ayer</h2>
+<fieldset class="f"><legend>¿Entrenaste?</legend><div class="row" data-one="entreno"></div></fieldset>
+<style>.en{border-top:2px solid var(--act);padding-top:14px;margin-bottom:6px}.en .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:19px;font-weight:800}.en .top button{font-size:15px;font-weight:500}</style>
+<div id="ent" hidden><div id="ents"></div><button type="button" id="otro" style="width:100%;font-weight:700">+ Sumar otro entrenamiento</button><p id="carga" aria-live="polite" style="font-weight:700"></p></div>
+<h2 style="margin-top:34px">Algo más</h2>
+<fieldset class="f"><legend>Anoche hubo</legend><div class="row" data-many="anoche"></div></fieldset>
+<fieldset class="f"><legend>Señales para frenar</legend><div class="row" data-many="alertas"></div></fieldset>
+<div class="f"><label for="notas">Notas</label><textarea id="notas" rows="2" placeholder="Opcional"></textarea></div>
+<button type="button" class="main" id="guardar">Guardar y ver cómo estoy</button>
+<p id="msg" role="status" style="font-weight:650"></p>
+</div></section>
+
+<style>#res{color:#0e1420}#res[data-c=verde]{background:#5fd38a}#res[data-c=amarillo]{background:var(--p1)}#res[data-c=rojo]{background:#ff8089}#res h2{font-size:36px}#res button{border-color:#0e1420;margin-top:12px}#res li{margin:4px 0}#rn{font-size:92px;font-weight:800;line-height:1}#rn small{font-size:22px;color:inherit}#rp{margin:16px 0}.pt{display:grid;grid-template-columns:118px minmax(0,1fr) 58px;gap:10px;align-items:center;margin:6px 0;font-weight:650}.pt div{height:14px;border-radius:7px;background:#0e142026;overflow:hidden}.pt i{display:block;height:100%;background:#0e1420}.pt span:last-child{text-align:right}#res ul{padding-left:20px}</style>
+<section class="band" id="res" tabindex="-1" hidden><div class="in"><div id="rn"></div><h2 id="rt"></h2><p id="rd" style="font-size:18px"></p><ul id="rl"></ul><div id="rp"></div><p>Es una orientación con reglas simples, no un diagnóstico. Pegá el resumen en el chat y Claude lo compara con tus otros días.</p><button type="button" id="copiar" style="width:100%;font-weight:750;min-height:56px;font-size:18px">Copiar resumen</button></div></section>
+
+<style>.d{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0}.t{height:30px;background:light-dark(#e8ebf8,#1b2145);border-radius:8px;overflow:hidden}.t i{display:block;height:100%;background:var(--act)}.d .row{grid-column:2/-1}.d .row button{min-height:44px}</style>
+<section class="band"><div class="in"><h2>Tus noches</h2><p class="mut" id="hv"></p><div id="hist"></div>
+<details><summary>Más opciones</summary><p class="mut">Tus registros quedan guardados solo en este navegador. Si borrás sus datos, se pierden: hacé una copia cada tanto.</p>
+<button type="button" id="respaldo">Guardar una copia de mis registros</button><button type="button" id="traer">Cargar una copia</button><input type="file" id="archivo" accept=".json,application/json" hidden><p id="rmsg" role="status"></p>
+<div id="salida" hidden><button type="button" id="pcopiar">Copiar solo los datos de la pulsera</button><button type="button" id="bajar">Descargar la lectura completa</button></div>
+<button type="button" id="copiarlog">Copiar registro técnico</button><pre id="log" hidden></pre></details></div></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uno=n=>Array.from({length:n},(_,i)=>[i+1,i+1]);
+const OPT={calidad:[[1,'Pésimo'],[2,'Mal'],[3,'Normal'],[4,'Bien'],[5,'Excelente']],veces:[[0,'Ninguna'],[1,'1'],[2,'2'],[3,'3'],[4,'4 o más']],energia:uno(10),entreno:[['si','Sí'],['no','No']],
+anoche:['Alcohol','Café tarde','Cena pesada','Mucha pantalla','Estrés','Siesta larga'].map(x=>[x,x]),
+alertas:['Me siento enfermo','Mareos','Golpe en la cabeza','Dolor de pecho no muscular'].map(x=>[x,x])};
+const NIV=['','leve','moderado','fuerte'],TXT=['dormi','desperte','notas'],TIPOS=['Gimnasio','Rugby','Bici','Correr','Otro'],nuevo=()=>({tipo:'',minutos:'',esfuerzo:null,detalle:''});
+const vacio=()=>({fecha:'',calidad:null,veces:null,energia:null,entreno:null,entrenos:[],pulsera:null,corte:0,auto:false,anoche:[],alertas:[],dolor:{},dormi:'',desperte:'',notas:''});
+let S=vacio(),H=[],pisar='',ult='',espalda=false;
+const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const F=()=>S.fecha||hoy();
+const mins=o=>{if(!o.dormi||!o.desperte)return null;const p=t=>{const[a,b]=t.split(':');return a*60+ +b};const m=(p(o.desperte)-p(o.dormi)+1440)%1440-(o.corte||0);return m>0?m:null};
+const hm=m=>Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
+const c1=e=>e.minutos&&e.esfuerzo?e.minutos*e.esfuerzo:0,carga=o=>o.entreno==='si'?(o.entrenos||[]).reduce((a,e)=>a+c1(e),0):0;
+// muñeco: medias figuras, se espejan
+const COM=[['Hombro','M115 65C133 65 147 73 149 93C141 91 136 89 132 85C128 76 122 70 115 65Z'],['Codo','M140 142L153 140Q156 148 155 156L142 158Z'],['Antebrazo','M142 161L156 159C160 175 162 190 161 204L151 206C146 192 143 176 142 161Z'],['Mano o muñeca','M151 209L161 207C168 216 169 229 164 238C157 240 153 234 151 225Z'],['Rodilla','M108 271L124 271Q128 283 123 296L109 296Q105 283 108 271Z']];
+const FR=[['Pecho','M101 68L113 67C122 74 128 82 131 90C130 106 116 112 101 108Z'],['Bíceps','M133 91Q141 95 149 96C153 110 154 124 153 137L140 139C136 124 133 106 133 91Z'],['Cadera o ingle','M101 161L126 161Q132 174 132 188L103 196L101 190Z'],['Cuádriceps','M103 199L132 191C135 215 130 245 124 268L108 268C104 245 102 220 103 199Z'],['Canilla','M109 299L123 299C128 318 124 345 118 372L109 372C106 345 105 320 109 299Z'],['Tobillo o pie','M109 375L118 375C120 384 129 391 129 399L108 399Q106 387 109 375Z']];
+const BK=[['Espalda alta','M101 68L113 67C122 74 130 84 131 92C131 108 128 122 125 132L101 132Z'],['Tríceps','M133 91Q141 95 149 96C153 110 154 124 153 137L140 139C136 124 133 106 133 91Z'],['Glúteo','M101 161L126 161C134 172 134 190 131 200C120 206 108 204 101 198Z'],['Isquiotibial','M103 206Q117 211 131 204C133 225 128 248 124 268L108 268C104 248 102 226 103 206Z'],['Gemelo','M109 299L123 299C130 318 125 345 118 372L109 372C104 345 103 320 109 299Z'],['Talón o Aquiles','M109 375L118 375Q124 390 122 399L107 399Q106 387 109 375Z']];
+const MF=[['Cabeza','M100 5C113 5 119 15 118 28C117 42 108 50 100 50C92 50 83 42 82 28C81 15 87 5 100 5Z'],['Cuello','M90 51Q100 56 110 51L113 64L87 64Z'],['Abdomen','M71 110C84 115 93 113 100 111C107 113 116 115 129 110C125 126 123 142 125 158L75 158C77 142 75 126 71 110Z']];
+const MB=[['Nuca',MF[0][1]],['Cuello o trapecio','M90 51Q100 56 110 51L113 64L87 64Z'],['Zona lumbar','M75 135L125 135L125 158L75 158Z']];
+const zona=(k,d,m)=>`<path class="z" tabindex="0" role="button" data-k="${k}" d="${d}"${m?' transform="matrix(-1 0 0 1 200 0)"':''}/>`;
+const fig=(mid,half,back)=>mid.map(([n,d])=>zona(n,d)).join('')+half.map(([n,d])=>{const suf=back&&COM.some(c=>c[0]===n)?' (atrás)':'';return zona(n+(back?' der.':' izq.')+suf,d)+zona(n+(back?' izq.':' der.')+suf,d,1)}).join('');
+$('sf').innerHTML=fig(MF,[...COM,...FR],0);$('sb').innerHTML=fig(MB,[...COM,...BK],1);
+document.querySelectorAll('[data-one],[data-many]').forEach(e=>{const k=e.dataset.one||e.dataset.many;e.innerHTML=OPT[k].map(([v,t])=>`<button type="button" data-v="${v}">${t}</button>`).join('');
+ e.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const v=OPT[k].find(o=>String(o[0])===b.dataset.v)[0];
+ if(e.dataset.many)S[k]=S[k].includes(v)?S[k].filter(x=>x!==v):[...S[k],v];else S[k]=S[k]===v?null:v;if(k==='entreno'&&S.entreno==='si'&&!S.entrenos.length){S.entrenos=[nuevo()];arma()}pinta()}});
+function pinta(){
+ document.querySelectorAll('[data-one] button').forEach(b=>b.setAttribute('aria-pressed',String(S[b.parentNode.dataset.one])===b.dataset.v));
+ document.querySelectorAll('[data-many] button').forEach(b=>b.setAttribute('aria-pressed',S[b.parentNode.dataset.many].includes(b.dataset.v)));
+ document.querySelectorAll('.z').forEach(z=>{const n=S.dolor[z.dataset.k]||0;z.dataset.n=n;z.setAttribute('aria-label',z.dataset.k+': '+(NIV[n]||'sin dolor'))});
+ const D=Object.entries(S.dolor);$('dol').innerHTML=D.length?D.map(([k,n])=>`<button type="button" data-q="${esc(k)}" style="--c:var(--p${+n})" aria-label="Quitar ${esc(k)}">${esc(k)}, ${NIV[n]} ×</button>`).join(''):'<span class="mut">Nada marcado.</span>';
+ $('ent').hidden=S.entreno!=='si';
+ document.querySelectorAll('.en').forEach((d,i)=>{const e=S.entrenos[i];if(e)d.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===e.tipo)),d.querySelectorAll('[data-x]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.x===e.esfuerzo))});
+ const m=mins(S);$('horas').textContent=m?hm(m)+' de sueño':'';$('origen').textContent=S.pulsera?(S.auto?'Horas completadas con la pulsera. Si no coinciden, corregilas.':'Quedaron las horas que pusiste vos. Los datos de la pulsera van en el resumen.'):'Si leés la pulsera, las horas se completan solas.';const c=carga(S);$('carga').textContent=c?'Carga del día: '+c+(S.entrenos.length>1?' ('+S.entrenos.map(c1).join(' + ')+')':''):'';
+ $('bf').setAttribute('aria-pressed',!espalda);$('bb').setAttribute('aria-pressed',espalda);$('figs').classList.toggle('back',espalda);
+ if(document.activeElement!==$('fecha'))$('fecha').value=F();snap();
+}
+function llena(){TXT.forEach(k=>$(k).value=S[k]??'');arma();pinta()}
+function arma(){$('ents').innerHTML=S.entrenos.map((e,i)=>`<div class="en" data-i="${i}"><div class="top"><span>Entrenamiento ${i+1}</span>${S.entrenos.length>1?'<button type="button" data-quita>Quitar</button>':''}</div>
+<fieldset class="f"><legend>¿Qué fue?</legend><div class="row">${TIPOS.map(t=>`<button type="button" data-t="${t}">${t}</button>`).join('')}</div></fieldset>
+<div class="f"><label for="min${i}">Minutos</label><input type="number" inputmode="numeric" min="1" max="600" id="min${i}" data-c="minutos" value="${esc(e.minutos)}"></div>
+<fieldset class="f"><legend>¿Qué tan duro fue?</legend><div class="ten">${OPT.energia.map(([n])=>`<button type="button" data-x="${n}">${n}</button>`).join('')}</div><div class="ends"><small>Muy suave</small><small>Al límite</small></div></fieldset>
+<div class="f"><label for="det${i}">¿Qué hiciste?</label><textarea id="det${i}" rows="2" data-c="detalle" placeholder="Ej.: piernas, sentadilla 4x8">${esc(e.detalle)}</textarea></div></div>`).join('')}
+$('ents').addEventListener('input',ev=>{const c=ev.target.dataset.c;if(c){S.entrenos[ev.target.closest('.en').dataset.i][c]=ev.target.value;pinta()}});
+$('ents').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const i=+b.closest('.en').dataset.i,e=S.entrenos[i];
+ if(b.dataset.t)e.tipo=b.dataset.t;else if(b.dataset.x)e.esfuerzo=+b.dataset.x;else{S.entrenos.splice(i,1);arma()}pinta()};
+$('otro').onclick=()=>{S.entrenos.push(nuevo());arma();pinta();$('ents').lastElementChild.scrollIntoView({block:'start'})};
+const lee=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))??v}catch(x){return v}},guarda=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(x){return false}};
+// borrador: si el navegador recarga la página, no se pierde lo que venías completando
+const snap=()=>guarda('amaneci.borrador',{dia:hoy(),S,espalda});
+TXT.forEach(k=>$(k).addEventListener('input',()=>{S[k]=$(k).value;if(k!=='notas'){S.corte=0;S.auto=false}pinta()}));
+$('fecha').addEventListener('change',()=>{S.fecha=$('fecha').value===hoy()?'':$('fecha').value;pinta()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pinta()});
+const toca=z=>{const k=z.dataset.k,n=((S.dolor[k]||0)+1)%4;if(n)S.dolor[k]=n;else delete S.dolor[k];pinta()};
+$('figs').addEventListener('click',e=>{const z=e.target.closest('.z');if(z)toca(z)});
+$('figs').addEventListener('keydown',e=>{const z=e.target.closest('.z');if(z&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toca(z)}});
+$('dol').onclick=e=>{const b=e.target.closest('[data-q]');if(b){delete S.dolor[b.dataset.q];pinta()}};
+$('bf').onclick=()=>{espalda=false;pinta()};$('bb').onclick=()=>{espalda=true;pinta()};
+// puntaje 1 a 100: partes con su máximo; las señales de alerta le ponen techo
+const PMAX={'Horas':30,'Energía':25,'Calidad':15,'Dolor':15,'Carga de ayer':10,'Despertares':5};
+function partes(o){const l=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a))),d=Object.values(o.dolor||{}).reduce((a,n)=>a+[0,2,5,10][n],0);
+ return{'Horas':30*l(mins(o)/60,5,8),'Energía':25*l(o.energia,1,10),'Calidad':15*l(o.calidad,1,5),'Dolor':Math.max(0,15-d),'Carga de ayer':10*(1-l(carga(o),300,900)),'Despertares':[5,5,3,1,0][o.veces]??0}}
+function evalua(o){const e=eval0(o);if(e.t==='Hoy no entrenes'||!mins(o)||!o.energia||!o.calidad)return{...e,n:null};
+ const p=partes(o),b=Math.round(Object.values(p).reduce((a,x)=>a+x,0));
+ if(e.c==='verde'&&b<75)return{c:'amarillo',t:'Hoy, moderado',d:'Entrená, pero con menos peso o menos series.',l:['Nada grave, pero se juntan varias cosas a medias'],n:Math.max(1,b),p};
+ return{...e,n:Math.max(1,Math.min(b,e.c==='rojo'?49:e.c==='amarillo'?74:100)),p}}
+function eval0(o){
+ const h=mins(o)/60,D=Object.entries(o.dolor||{}),fu=D.filter(x=>x[1]===3).map(x=>x[0]),mo=D.filter(x=>x[1]===2).map(x=>x[0]),c=carga(o),r=[],a=[];
+ const al=o.alertas||[];
+ if(al.includes('Dolor de pecho no muscular'))return{c:'rojo',t:'Hoy no entrenes',d:'El dolor de pecho hay que hacerlo ver hoy. Si es fuerte, te falta el aire o se te va al brazo o la mandíbula, llamá ya al 911 o al 107.',l:[]};
+ if(al.includes('Golpe en la cabeza'))return{c:'rojo',t:'Hoy no entrenes',d:'Después de un golpe en la cabeza, no vuelvas a entrenar hasta que te vea un médico. Si vomitás, estás confundido, muy dormido o el dolor empeora, andá a la guardia.',l:[]};
+ al.forEach(x=>r.push(x));
+ if(h<6)r.push('Dormiste menos de 6 horas');else if(h<7)a.push('Dormiste menos de 7 horas');
+ if(o.energia<=3)r.push('Energía muy baja: '+o.energia+' de 10');else if(o.energia<=6)a.push('Energía a medias: '+o.energia+' de 10');
+ if(o.calidad<=2)a.push('Sentís que dormiste mal');if(o.veces>=3)a.push('Te despertaste varias veces');
+ if(fu.length)(fu.length>1?r:a).push('Dolor fuerte: '+fu.join(', ')+'. No cargues esa zona');if(mo.length)a.push('Dolor moderado: '+mo.join(', '));
+ if(c>=600)a.push('Ayer fue un día de mucha carga: '+c);
+ if(r.length||a.length>=4)return{c:'rojo',t:'Hoy, tranquilo',d:'Descanso, caminata o movilidad.',l:[...r,...a]};
+ if(a.length)return{c:'amarillo',t:'Hoy, moderado',d:'Entrená, pero con menos peso o menos series.',l:a};
+ return{c:'verde',t:'Apto para pesado',d:'Descansaste bien y no hay nada que te frene. Entrá bien en calor y dale.',l:[]};
+}
+const lab=(k,v)=>OPT[k].find(o=>o[0]===v)?.[1]??'-';
+function resumen(o,e){return['Registro del '+o.fecha,'Sueño: '+hm(mins(o))+' ('+o.dormi+' a '+o.desperte+')','Calidad: '+lab('calidad',o.calidad)+' | Despertares: '+lab('veces',o.veces)+' | Energía: '+o.energia+'/10',
+ 'Dolor: '+(Object.entries(o.dolor).map(([k,n])=>k+' '+NIV[n]).join(', ')||'nada'),
+ o.entreno==='si'?'Ayer: '+o.entrenos.map(e=>e.tipo+' '+e.minutos+' min, esfuerzo '+e.esfuerzo+'/10'+(e.detalle?' ('+e.detalle+')':'')).join(' + ')+' | Carga: '+carga(o):'Ayer: no entrené',
+ o.anoche.length&&'Anoche: '+o.anoche.join(', '),o.alertas.length&&'Alertas: '+o.alertas.join(', '),o.notas&&'Notas: '+o.notas,'Resultado: '+(e.n?e.n+'/100, ':'')+e.t,...(o.pulsera?['',...textoPulsera(o.pulsera)]:[])].filter(x=>x||x==='').join('\n')}
+const du=m=>m<60?m+' min':hm(m);
+function textoPulsera(p){const t=(n,v,u)=>v&&n+': promedio '+v[0]+u+', mínimo '+v[1]+', máximo '+v[2];
+ return['Pulsera, leída el '+p.leido,p.total?'Sueño: '+du(p.total)+' ('+p.ini+' a '+p.fin+'). Profundo '+du(p.profundo)+', liviano '+du(p.liviano)+', REM '+du(p.rem)+', despierto '+du(p.despierto)+(p.corte?', levantado en el medio '+du(p.corte):''):'Sueño: sin datos para hoy',p.calidad.length&&'Calidad según la pulsera (0 a 4): '+p.calidad.join(', '),
+ t('Pulsaciones dormido',p.pulso,''),t('Oxígeno dormido',p.oxigeno,' %'),t('HRV dormido',p.hrv,' ms'),p.siestas.length&&'Siestas: '+p.siestas.join(', '),Object.keys(p.horas).length&&'Pulsaciones por hora: '+Object.entries(p.horas).map(([k,v])=>k+'h '+v).join(', '),p.faltan.length&&'No se pudo leer: '+p.faltan.join(', ')].filter(Boolean)}
+// llega la lectura de la pulsera: completa las horas salvo que ya las hayas puesto vos
+function alPulsera(p){if(S.fecha&&S.fecha!==hoy())return;S.pulsera=p;if(p.ini&&(S.auto||!S.dormi&&!S.desperte)){S.dormi=p.ini;S.desperte=p.fin;S.corte=p.corte;S.auto=true;$('dormi').value=p.ini;$('desperte').value=p.fin}pinta()}
+window.cuestionario={alPulsera,textoPulsera};
+$('guardar').onclick=()=>{
+ const f=F(),m=mins(S),falta=[!m&&'las horas',S.calidad==null&&'qué tan bien dormiste',S.veces==null&&'cuántas veces te despertaste',S.energia==null&&'la energía',!S.entreno&&'si entrenaste',S.entreno==='si'&&S.entrenos.some(e=>!e.tipo||!(+e.minutos>0)||!e.esfuerzo)&&'tipo, minutos y esfuerzo de cada entrenamiento'].filter(Boolean);
+ // las señales graves se muestran aunque falten datos
+ if(falta.length){$('msg').textContent='Te falta completar: '+falta.join(', ')+'.';if(S.alertas.some(x=>/pecho|cabeza/.test(x)))muestra(evalua(S));return}
+ if(H.some(x=>x.fecha===f)&&pisar!==f){pisar=f;$('msg').textContent='Ya hay un registro de ese día. Tocá Guardar de nuevo para reemplazarlo.';return}
+ const o=JSON.parse(JSON.stringify({...S,fecha:f}));if(o.entreno==='no')o.entrenos=[];
+ const e=evalua(o);o.minutosSueno=m;o.carga=carga(o);o.resultado=e.t;o.puntaje=e.n;o.guardado=new Date().toISOString();
+ ult=resumen(o,e);muestra(e);
+ const nuevos=[o,...H.filter(x=>x.fecha!==f)].sort((a,b)=>a.fecha<b.fecha?1:-1);
+ if(!guarda('amaneci.dias',nuevos)){$('msg').textContent='No se pudo guardar en este navegador. Copiá el resumen y pegalo en el chat.';return}
+ H=nuevos;$('msg').textContent='Guardado.';pisar='';S=vacio();llena();historia()};
+function muestra(e){const r=$('res');r.hidden=false;r.dataset.c=e.c;$('rt').textContent=e.t;$('rn').innerHTML=e.n?e.n+' <small>de 100</small>':'';$('rp').innerHTML=e.n?Object.entries(e.p).map(([k,v])=>`<div class="pt"><span>${k}</span><div><i style="width:${v/PMAX[k]*100}%"></i></div><span>${Math.round(v)}/${PMAX[k]}</span></div>`).join(''):'';$('rd').textContent=e.d;$('rl').innerHTML=e.l.map(x=>`<li>${esc(x)}</li>`).join('');$('copiar').hidden=!ult;r.scrollIntoView({block:'start'});r.focus({preventScroll:true})}
+$('copiar').onclick=async()=>{try{await navigator.clipboard.writeText(ult);$('copiar').textContent='Copiado'}catch(x){$('copiar').textContent='No se pudo copiar'}setTimeout(()=>$('copiar').textContent='Copiar resumen',2000)};
+let abierto='',borrar='';
+function historia(){
+ $('hv').hidden=H.length>0;if(!H.length){$('hv').textContent='Todavía no hay noches cargadas. La primera aparece acá.';}
+ $('hist').innerHTML=H.slice(0,60).map(o=>{const m=+o.minutosSueno||0,[,b,c]=String(o.fecha).split('-'),e=evalua(o);return`<div class="d"><b>${esc(c)}/${esc(b)}</b><div class="t"><i style="width:${Math.min(100,m/6)}%"></i></div><button type="button" data-a="${esc(o.fecha)}" aria-expanded="${abierto===o.fecha}">${hm(m)}${e.n?' · '+e.n:''}</button>${abierto===o.fecha?`<div class="row"><span style="flex-basis:100%">${esc(e.t)}${e.n?', '+e.n+' de 100':''}. Energía ${esc(o.energia)}/10.${o.pulsera?.pulso?' Pulsaciones '+esc(o.pulsera.pulso[0])+'.':''}${o.pulsera?.hrv?' HRV '+esc(o.pulsera.hrv[0])+'.':''}</span><button type="button" data-c="${esc(o.fecha)}">Copiar</button><button type="button" data-e="${esc(o.fecha)}">Editar</button><button type="button" data-b="${esc(o.fecha)}">${borrar===o.fecha?'Tocá otra vez para borrar':'Borrar'}</button></div>`:''}</div>`}).join('')}
+$('hist').onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;const{a,e,b:x,c}=b.dataset;
+ if(c){const o=H.find(q=>q.fecha===c);try{await navigator.clipboard.writeText(resumen(o,evalua(o)));b.textContent='Copiado'}catch(q){b.textContent='No se pudo copiar'}return}
+ if(a){abierto=abierto===a?'':a;borrar='';historia()}
+ if(e){const o=H.find(q=>q.fecha===e),v=vacio();S=JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(v).map(k=>[k,o[k]??v[k]]))));pisar=e;llena();$('msg').textContent='';scrollTo(0,0)}
+ if(x){if(borrar!==x){borrar=x;historia();return}const q=H.filter(o=>o.fecha!==x);if(guarda('amaneci.dias',q)){H=q;abierto='';historia()}else{$('hv').hidden=false;$('hv').textContent='No se pudo borrar. Probá de nuevo.'}}};
+// copia de seguridad
+$('respaldo').onclick=async()=>{if(!H.length){$('rmsg').textContent='Todavía no hay registros.';return}
+ const f=new File([JSON.stringify({app:'amaneci',dias:H})],'mis-registros-'+hoy()+'.json',{type:'application/json'});
+ try{if(navigator.canShare?.({files:[f]})&&/iPhone|iPad/.test(navigator.userAgent)){await navigator.share({files:[f]});return}}catch(x){if(x.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('traer').onclick=()=>$('archivo').click();
+$('archivo').onchange=async()=>{const f=$('archivo').files[0];$('archivo').value='';if(!f)return;
+ try{const j=JSON.parse(await f.text()),v=vacio(),ok=j.dias.filter(o=>/^\d{4}-\d\d-\d\d$/.test(o?.fecha)).map(o=>({...v,...o})),m=new Map(ok.map(o=>[o.fecha,o]));H.forEach(o=>m.set(o.fecha,o));const q=[...m.values()].sort((a,b)=>a.fecha<b.fecha?1:-1);
+ q.forEach(o=>resumen(o,evalua(o)));if(!guarda('amaneci.dias',q))throw 0;const n=q.length-H.length;H=q;historia();$('rmsg').textContent=n?'Listo, sumé '+n+(n===1?' registro.':' registros.'):'Esa copia no tenía días nuevos.'}
+ catch(x){$('rmsg').textContent='Ese archivo no es una copia de tus registros.'}};
+H=lee('amaneci.dias',[]);const bo=lee('amaneci.borrador',null);if(bo?.dia===hoy()&&bo.S){S={...vacio(),...bo.S};espalda=!!bo.espalda}
+llena();historia();
+}
+</script>
 <script>
 /* Puente: el kit de Veepoo habla con WeChat (wx.*). Esto traduce esas llamadas a Web Bluetooth.
    No hay red: el kit intenta consultar un servidor de Veepoo y acá se rechaza. */
@@ -62,7 +254,7 @@ var module={exports:{}};
 <script>
 (()=>{
 const {veepooBle:ble,veepooFeature:fn}=module.exports;
-const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
+const {alPulsera,textoPulsera}=window.cuestionario,$=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
 const VP=['f0020001','f0030001','f0080001'].map(x=>x+'-0451-4000-b000-000000000000');
 const lineas=[];let datos=null,ocupado=false;
 const log=t=>{lineas.push(new Date().toTimeString().slice(0,8)+' '+t);if(lineas.length>6000)lineas.shift()};
@@ -106,7 +298,7 @@ async function conectar(todos){
   await espera(2000);
 }
 async function leer(todos){
-  if(ocupado)return;ocupado=true;$('leer').disabled=$('todos').disabled=true;$('avisos').textContent='';$('res').hidden=$('salida').hidden=true;
+  if(ocupado)return;ocupado=true;$('leer').disabled=$('todos').disabled=true;$('avisos').textContent='';$('pres').hidden=$('salida').hidden=true;
   const d={bateria:null,sueno:[],bloques:[],faltan:[]};
   try{
     estado('Elegí tu pulsera en la lista…',0);await conectar(todos);
@@ -122,18 +314,22 @@ async function leer(todos){
       d.bloques.push(...c)});
     const vistos=new Set();d.bloques=d.bloques.filter(b=>b.date&&!vistos.has(b.date)&&vistos.add(b.date)).sort((x,y)=>x.date<y.date?-1:1);
     datos=d;
-    if(!d.sueno.length&&!d.bloques.length){estado('Me conecté, pero no llegaron datos.',100);aviso('Copiá el registro técnico de abajo y pasámelo por el chat.')}
-    else{estado('Listo.',100);mostrar(d)}
+    if(!d.sueno.length&&!d.bloques.length){estado('Me conecté, pero no llegaron datos.',100);aviso('En “Más opciones”, abajo de todo, tocá Copiar registro técnico y pasámelo por el chat.')}
+    else{estado('Listo.',100);mostrar(d);$('barra').hidden=true}
     if(d.faltan.length)aviso('No pude leer: '+d.faltan.join(', ')+'. Podés probar de nuevo.');
   }catch(e){log('Error: '+(e.name||'')+' '+e.message);
     if(e.name==='NotFoundError'){estado('No se eligió ninguna pulsera.');$('todos').hidden=false}
-    else{estado('No se pudo leer: '+e.message+'.');aviso('Fijate que GBand esté cerrada y que el iPhone tenga el Bluetooth apagado. Si se repite, pasame el registro técnico.')}}
+    else{estado('No se pudo leer: '+e.message+'.');aviso('Cerrá GBand y fijate que la pulsera no esté conectada a otro equipo. En el iPhone podés ir a Ajustes, Bluetooth, tocar la (i) de la H7, Olvidar, y probar de nuevo. Si se repite, pasame el registro técnico, que está en “Más opciones”.')}}
   finally{try{puente.dispositivo&&puente.dispositivo.gatt.disconnect()}catch(e){}ocupado=false;$('leer').disabled=$('todos').disabled=false;$('leer').textContent='Leer de nuevo';pintarLog()}
 }
 function aviso(t){const p=document.createElement('p');p.textContent=t;$('avisos').append(p)}
 
 function analizar(d){
-  const tramos=d.sueno.map(s=>({ini:aFecha(s.fallAsleepTime),fin:aFecha(s.exitSleepTime),s})).sort((a,b)=>a.ini-b.ini);
+  const todos=d.sueno.map(s=>({ini:aFecha(s.fallAsleepTime),fin:aFecha(s.exitSleepTime),s})).filter(t=>t.fin>t.ini).sort((a,b)=>a.ini-b.ini);
+  /* La noche: el tramo más largo y los que están a menos de 3 horas. El resto son siestas. */
+  let tramos=[];if(todos.length){let i=todos.reduce((m,t,k)=>t.fin-t.ini>todos[m].fin-todos[m].ini?k:m,0),j=i;
+    while(i>0&&todos[i].ini-todos[i-1].fin<108e5)i--;while(j<todos.length-1&&todos[j+1].ini-todos[j].fin<108e5)j++;tramos=todos.slice(i,j+1)}
+  const siestas=todos.filter(t=>!tramos.includes(t));
   const min=[],hrv=[],ox=[];
   for(const b of d.bloques){const t=aFecha(b.date).getTime();
     (b.pulseReat||[]).slice(0,5).forEach((v,i)=>{if(v>=30&&v<=220)min.push([t+i*6e4,v])});
@@ -142,12 +338,12 @@ function analizar(d){
   const dormido=a=>a.filter(([t])=>tramos.some(x=>t>=+x.ini&&t<=+x.fin));
   const suma=k=>tramos.reduce((a,x)=>a+(x.s[k]||0),0);
   const cuenta=n=>tramos.reduce((a,x)=>a+(x.s.sleepCurve||[]).filter(v=>v===n).length,0);
-  return{tramos,min,noche:dormido(min),hrv:dormido(hrv),ox:dormido(ox),total:suma('sleepTotalTime'),profundo:suma('deepSleepTime'),liviano:suma('lightSleepTime'),otro:suma('otherSleepTime'),rem:cuenta(2),despierto:cuenta(4)}}
+  return{tramos,siestas,min,noche:dormido(min),hrv:dormido(hrv),ox:dormido(ox),total:suma('sleepTotalTime'),profundo:suma('deepSleepTime'),liviano:suma('lightSleepTime'),otro:suma('otherSleepTime'),rem:cuenta(2),despierto:cuenta(4)}}
 
 const NS='http://www.w3.org/2000/svg';
 const el=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
 const nodo=(n,t,c)=>{const e=document.createElement(n);if(t!=null)e.textContent=t;if(c)e.className=c;return e};
-const W=Math.min(680,document.body.clientWidth-36);
+const W=Math.min(680,$('pulsera').firstElementChild.clientWidth);
 function eje(svg,a,b,x,y){const paso=(b-a)/36e5>14?4:(b-a)/36e5>5?2:1,t=new Date(a);t.setMinutes(0,0,0);
   for(;+t<=b;t.setHours(t.getHours()+1))if(+t>=a&&t.getHours()%paso===0)svg.append(el('text',{x:x(+t),y,'text-anchor':'middle'},hora(t)))}
 function cursor(svg,tip,a,b,x0,alto,texto){const l=el('line',{class:'x',y1:0,y2:alto,visibility:'hidden'});svg.append(l);
@@ -176,32 +372,27 @@ function graficoPulso(pts){
 function fichas(l){const e=nodo('dl');for(const [k,v] of l)if(v!=null){const q=nodo('div');q.append(nodo('dt',k),nodo('dd',v));e.append(q)}return e}
 
 function mostrar(d){
-  const r=analizar(d),m=$('res');m.textContent='';d.resumen=r;
-  m.append(nodo('h2','Tu sueño'));
+  const r=analizar(d),m=$('pres');m.textContent='';d.resumen=r;
+  m.append(nodo('h3','Tu sueño'));
   if(r.tramos.length){
     m.append(nodo('p',dur(r.total),'big'),nodo('p',r.tramos.map(t=>'De '+hora(t.ini)+' a '+hora(t.fin)).join('; '),'mut'));
     m.append(fichas([['Profundo',dur(r.profundo)],['Liviano',dur(r.liviano)],['REM',r.rem?dur(r.rem):null],['Despierto',r.despierto?dur(r.despierto):null]]));
     if(r.tramos.some(t=>(t.s.sleepCurve||[]).length))m.append(...graficoSueno(r.tramos));
   }else m.append(nodo('p','La pulsera no tiene sueño guardado para hoy.'));
-  if(r.noche.length){const v=r.noche.map(p=>p[1]);m.append(nodo('h2','Pulsaciones mientras dormías'),fichas([['Promedio',prom(v)],['Mínima',Math.min(...v)],['Máxima',Math.max(...v)],['Oxígeno promedio',r.ox.length?prom(r.ox.map(p=>p[1]))+' %':null],['HRV promedio',r.hrv.length?prom(r.hrv.map(p=>p[1]))+' ms':null]]),...graficoPulso(r.noche))}
+  if(r.noche.length){const v=r.noche.map(p=>p[1]);m.append(nodo('h3','Pulsaciones mientras dormías'),fichas([['Promedio',prom(v)],['Mínima',Math.min(...v)],['Máxima',Math.max(...v)],['Oxígeno promedio',r.ox.length?prom(r.ox.map(p=>p[1]))+' %':null],['HRV promedio',r.hrv.length?prom(r.hrv.map(p=>p[1]))+' ms':null]]),...graficoPulso(r.noche))}
   const hoy=new Date();hoy.setHours(0,0,0,0);const dia=r.min.filter(p=>p[0]>=+hoy);
-  if(dia.length>1)m.append(nodo('h2','Pulsaciones de hoy'),...graficoPulso(dia));
+  if(dia.length>1)m.append(nodo('h3','Pulsaciones de hoy'),...graficoPulso(dia));
   if(d.bateria&&d.bateria.VPDeviceIsPercent)m.append(nodo('p','Batería de la pulsera: '+d.bateria.VPDeviceElectricPercent+' %','mut'));
-  m.hidden=$('salida').hidden=false}
+  m.hidden=$('salida').hidden=false;alPulsera(compacto(d))}
+function compacto(d){const r=d.resumen,tr=a=>{if(!a.length)return null;const v=a.map(p=>p[1]);return[prom(v),Math.min(...v),Math.max(...v)]},T=r.tramos,h={};
+  for(const [t,v] of r.min){const k=iso(new Date(t)).slice(5,13);(h[k]=h[k]||[]).push(v)}
+  const acostado=T.length?Math.round((T[T.length-1].fin-T[0].ini)/6e4):0,dormido=T.reduce((a,t)=>a+Math.round((t.fin-t.ini)/6e4),0);
+  return{leido:iso(new Date()),ini:T.length?hora(T[0].ini):'',fin:T.length?hora(T[T.length-1].fin):'',corte:acostado-dormido,total:r.total,profundo:r.profundo,liviano:r.liviano,rem:r.rem||r.otro,despierto:r.despierto,calidad:T.map(t=>t.s.sleepQuality),
+    pulso:tr(r.noche),oxigeno:tr(r.ox),hrv:tr(r.hrv),siestas:r.siestas.map(t=>hora(t.ini)+' a '+hora(t.fin)),horas:Object.fromEntries(Object.entries(h).map(([k,v])=>[k,prom(v)])),faltan:d.faltan}}
 
-function resumen(){
-  const d=datos,r=d.resumen,l=['Datos de mi pulsera, leídos el '+iso(new Date())];
-  if(r.tramos.length)l.push('Sueño: '+dur(r.total)+' ('+r.tramos.map(t=>iso(t.ini)+' a '+iso(t.fin)).join('; ')+')','Profundo '+dur(r.profundo)+', liviano '+dur(r.liviano)+', otras fases '+dur(r.otro)+', REM según la curva '+dur(r.rem)+', despierto según la curva '+dur(r.despierto),'Calidad según la pulsera (0 a 4): '+r.tramos.map(t=>t.s.sleepQuality).join(', '));
-  else l.push('Sueño: sin datos para hoy');
-  const pon=(n,a,u)=>{if(a.length){const v=a.map(p=>p[1]);l.push(n+': promedio '+prom(v)+u+', mínimo '+Math.min(...v)+', máximo '+Math.max(...v)+' ('+v.length+' mediciones)')}};
-  pon('Pulsaciones dormido',r.noche,'');pon('Oxígeno dormido',r.ox,' %');pon('HRV dormido',r.hrv,' ms');
-  const horas={};for(const [t,v] of r.min){const k=iso(new Date(t)).slice(0,13);(horas[k]=horas[k]||[]).push(v)}
-  const hs=Object.entries(horas);if(hs.length)l.push('Pulsaciones promedio por hora: '+hs.map(([k,v])=>k.slice(5)+'h '+prom(v)).join(', '));
-  if(d.faltan.length)l.push('No se pudo leer: '+d.faltan.join(', '));
-  return l.join('\n')}
 async function copiar(b,t){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiado'}catch(e){const a=nodo('textarea');a.value=t;document.body.append(a);a.select();b.textContent=document.execCommand('copy')?'Copiado':'No se pudo copiar';a.remove()}setTimeout(()=>b.textContent=o,2500)}
 $('leer').onclick=()=>leer(false);$('todos').onclick=()=>leer(true);
-$('copiar').onclick=e=>copiar(e.currentTarget,resumen());
+$('pcopiar').onclick=e=>copiar(e.currentTarget,textoPulsera(compacto(datos)).join('\n'));
 $('copiarlog').onclick=e=>copiar(e.currentTarget,lineas.join('\n')||'Vacío');
 $('bajar').onclick=()=>{const {resumen:_,...d}=datos,a=nodo('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='pulsera-'+iso(new Date()).slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 if(!navigator.bluetooth){$('leer').disabled=true;estado('Este navegador no tiene Bluetooth web. En la compu usá Chrome y en el iPhone, Bluefy.')}
