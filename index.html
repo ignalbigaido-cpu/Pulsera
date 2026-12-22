@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba de pulsera</title>
+<style>
+:root{color-scheme:light dark}*{box-sizing:border-box}
+body{margin:0;padding:24px 18px;max-width:560px;margin:auto;font:17px/1.5 system-ui,sans-serif}
+h1{font-size:32px;line-height:1.1;margin:0 0 8px}
+button{font:inherit;font-weight:700;width:100%;min-height:54px;border-radius:12px;border:0;background:#2340e0;color:#fff;margin:8px 0}
+button.b{background:none;color:inherit;border:2px solid currentColor}button:disabled{opacity:.5}
+#v{font-size:21px;font-weight:700;margin:16px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;border:1px solid #8888;border-radius:10px;padding:12px;min-height:90px}
+</style></head><body>
+<h1>Prueba de pulsera</h1>
+<p>Cerrá GBand del todo, dejá la pulsera cerca y tocá Buscar. No lee ni guarda datos de salud: solo mira si la pulsera habla el idioma de Veepoo.</p>
+<button id="go">Buscar mi pulsera</button>
+<button id="all" class="b">No aparece: mostrar todos</button>
+<div id="v" role="status"></div>
+<pre id="log"></pre>
+<button id="cp" class="b">Copiar resultado</button>
+<script>
+{
+const $=i=>document.getElementById(i),log=t=>{$('log').textContent+=t+'\n'};
+const u=(n,c)=>'f00'+n+'000'+c+'-0451-4000-b000-000000000000';
+// servicios que usa el SDK de Veepoo
+const VP=[2,3,8].map(n=>u(n,1)),STD={battery_service:'Batería',heart_rate:'Pulsaciones',device_information:'Información'};
+const props=p=>['read','write','writeWithoutResponse','notify','indicate'].filter(k=>p[k]).join(', ');
+if(!navigator.bluetooth){$('v').textContent='Este navegador no tiene Bluetooth web. Abrí esta página en Bluefy.';$('go').disabled=$('all').disabled=true}
+async function probar(todos){
+ $('log').textContent='';$('v').textContent='Elegí tu pulsera de la lista…';$('go').disabled=$('all').disabled=true;let d;
+ try{
+  const optionalServices=[...VP,...Object.keys(STD)];
+  d=await navigator.bluetooth.requestDevice(todos?{acceptAllDevices:true,optionalServices}:{filters:[{namePrefix:'H7'}],optionalServices});
+  log('Dispositivo: '+(d.name||'sin nombre'));$('v').textContent='Conectando…';
+  const g=await d.gatt.connect();log('Conexión: OK');let n=0;
+  for(const s of optionalServices){
+   try{const sv=await g.getPrimaryService(s),cs=await sv.getCharacteristics();if(VP.includes(s))n++;
+    log('Encontrado: '+(STD[s]||s.slice(0,8)));cs.forEach(c=>log('   '+c.uuid.slice(0,8)+': '+props(c.properties)))}
+   catch(e){log('No está: '+(STD[s]||s.slice(0,8))+' ('+(e.name||e)+')')}}
+  $('v').textContent=n?'¡Buena señal! Usa los canales de Veepoo.':'Se conectó, pero no encontré los canales de Veepoo.';
+ }catch(e){log('Error: '+(e.name||'')+' '+(e.message||e));$('v').textContent=e.name==='NotFoundError'?'No se eligió ninguna pulsera.':'No se pudo completar la prueba.'}
+ finally{try{d?.gatt?.disconnect()}catch(e){}$('go').disabled=$('all').disabled=false}}
+$('go').onclick=()=>probar(false);$('all').onclick=()=>probar(true);
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('v').textContent+'\n'+$('log').textContent);$('cp').textContent='Copiado'}catch(e){$('cp').textContent='No se pudo: mandá una captura'}};
+}
+</script></body></html>
