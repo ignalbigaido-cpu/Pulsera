@@ -73,7 +73,7 @@ h3{font-size:19px;line-height:1.2;margin:28px 0 8px}progress{width:100%;height:1
 <h2>El entrenamiento de ayer</h2>
 <fieldset class="f"><legend>¿Entrenaste?</legend><div class="row" data-one="entreno"></div></fieldset>
 <style>.en{border-top:2px solid var(--act);padding-top:14px;margin-bottom:6px}.en .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:19px;font-weight:800}.en .top button{font-size:15px;font-weight:500}</style>
-<div id="ent" hidden><div id="ents"></div><button type="button" id="otro" style="width:100%;font-weight:700">+ Sumar otro entrenamiento</button><p id="carga" aria-live="polite" style="font-weight:700"></p></div>
+<p class="mut" id="entnota" role="status" hidden></p><div id="ent" hidden><div id="ents"></div><button type="button" id="otro" style="width:100%;font-weight:700">+ Sumar otro entrenamiento</button><p id="carga" aria-live="polite" style="font-weight:700"></p></div>
 <h2 style="margin-top:34px">Algo más</h2>
 <fieldset class="f"><legend>Anoche hubo</legend><div class="row" data-many="anoche"></div></fieldset>
 <fieldset class="f"><legend>Señales para frenar</legend><div class="row" data-many="alertas"></div></fieldset>
@@ -131,12 +131,17 @@ function pinta(){
  if(document.activeElement!==$('fecha'))$('fecha').value=F();snap();
 }
 function llena(){TXT.forEach(k=>$(k).value=S[k]??'');arma();pinta()}
-function arma(){$('ents').innerHTML=S.entrenos.map((e,i)=>`<div class="en" data-i="${i}"><div class="top"><span>Entrenamiento ${i+1}</span>${S.entrenos.length>1?'<button type="button" data-quita>Quitar</button>':''}</div>
+function arma(){$('ents').innerHTML=S.entrenos.map((e,i)=>`<div class="en" data-i="${i}"><div class="top"><span>Entrenamiento ${i+1}</span>${S.entrenos.length>1?'<button type="button" data-quita>Quitar</button>':''}</div>${e.pulsera?`<p data-linea style="margin-bottom:14px">${esc(lineaEntreno(e.pulsera))}</p><div class="f"><label for="fin${i}">Terminé a las</label><input type="time" id="fin${i}" data-fin value="${esc(e.pulsera.fin)}"><small>Si te olvidaste de cerrarlo en la pulsera, poné la hora real. Los minutos y el pulso se corrigen solos.</small></div>`:''}
 <fieldset class="f"><legend>¿Qué fue?</legend><div class="row">${TIPOS.map(t=>`<button type="button" data-t="${t}">${t}</button>`).join('')}</div></fieldset>
 <div class="f"><label for="min${i}">Minutos</label><input type="number" inputmode="numeric" min="1" max="600" id="min${i}" data-c="minutos" value="${esc(e.minutos)}"></div>
 <fieldset class="f"><legend>¿Qué tan duro fue?</legend><div class="ten">${OPT.energia.map(([n])=>`<button type="button" data-x="${n}">${n}</button>`).join('')}</div><div class="ends"><small>Muy suave</small><small>Al límite</small></div></fieldset>
 <div class="f"><label for="det${i}">¿Qué hiciste?</label><textarea id="det${i}" rows="2" data-c="detalle" placeholder="Ej.: piernas, sentadilla 4x8">${esc(e.detalle)}</textarea></div></div>`).join('')}
-$('ents').addEventListener('input',ev=>{const c=ev.target.dataset.c;if(c){S.entrenos[ev.target.closest('.en').dataset.i][c]=ev.target.value;pinta()}});
+$('ents').addEventListener('input',ev=>{const t=ev.target,c=t.dataset.c,d=t.closest('.en'),e=S.entrenos[d.dataset.i];if(c)e[c]=t.value;
+ // corregir el final o los minutos ajusta lo otro y saca del pulso lo que quedó de más
+ if(e.pulsera&&(c==='minutos'||'fin' in t.dataset)){const x=e.pulsera,p=q=>{const[a,b]=q.split(':');return a*60+ +b},m='fin' in t.dataset?(t.value?(p(t.value)-p(x.ini)+1440)%1440:0):Math.round(+t.value);
+  if(m>0&&m<=600){recorta(x,m);if(c!=='minutos'){e.minutos=String(m);d.querySelector('[data-c=minutos]').value=m}else d.querySelector('[data-fin]').value=x.fin;d.querySelector('[data-linea]').textContent=lineaEntreno(x)}
+  else if(c!=='minutos'){e.minutos='';d.querySelector('[data-c=minutos]').value='';d.querySelector('[data-linea]').textContent='Revisá la hora: tiene que ser posterior a las '+x.ini+' y dentro de las 10 horas.'}}
+ pinta()});
 $('ents').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const i=+b.closest('.en').dataset.i,e=S.entrenos[i];
  if(b.dataset.t)e.tipo=b.dataset.t;else if(b.dataset.x)e.esfuerzo=+b.dataset.x;else{S.entrenos.splice(i,1);arma()}pinta()};
 $('otro').onclick=()=>{S.entrenos.push(nuevo());arma();pinta();$('ents').lastElementChild.scrollIntoView({block:'start'})};
@@ -177,26 +182,38 @@ function eval0(o){
 const lab=(k,v)=>OPT[k].find(o=>o[0]===v)?.[1]??'-';
 function resumen(o,e){return['Registro del '+o.fecha,'Sueño: '+hm(mins(o))+' ('+o.dormi+' a '+o.desperte+')','Calidad: '+lab('calidad',o.calidad)+' | Despertares: '+lab('veces',o.veces)+' | Energía: '+o.energia+'/10',
  'Dolor: '+(Object.entries(o.dolor).map(([k,n])=>k+' '+NIV[n]).join(', ')||'nada'),
- o.entreno==='si'?'Ayer: '+o.entrenos.map(e=>e.tipo+' '+e.minutos+' min, esfuerzo '+e.esfuerzo+'/10'+(e.detalle?' ('+e.detalle+')':'')).join(' + ')+' | Carga: '+carga(o):'Ayer: no entrené',
+ o.entreno==='si'?'Ayer: '+o.entrenos.map(e=>e.tipo+' '+e.minutos+' min, esfuerzo '+e.esfuerzo+'/10'+(e.detalle?' ('+e.detalle+')':'')+(e.pulsera?.prom?' [pulso promedio '+e.pulsera.prom+(e.pulsera.max?', máximo '+e.pulsera.max:'')+(e.pulsera.corregido?', final corregido a mano: '+e.pulsera.ini+' a '+e.pulsera.fin:'')+']':'')).join(' + ')+' | Carga: '+carga(o):'Ayer: no entrené',
  o.anoche.length&&'Anoche: '+o.anoche.join(', '),o.alertas.length&&'Alertas: '+o.alertas.join(', '),o.notas&&'Notas: '+o.notas,'Resultado: '+(e.n?e.n+'/100, ':'')+e.t,...(o.pulsera?['',...textoPulsera(o.pulsera)]:[])].filter(x=>x||x==='').join('\n')}
 const du=m=>m<60?m+' min':hm(m);
+// entrenamiento guardado en la pulsera: {id,dia,ini,fin,min,nombre,tipo,prom,max}
+function lineaEntreno(x){return'Pulsera: '+x.nombre+', '+x.ini+' a '+x.fin+', '+du(x.min)+(x.prom?'. Pulso promedio '+x.prom+(x.max?', máximo '+x.max:''):'')}
+function recorta(x,m){const p=x.ini.split(':'),f=(p[0]*60+ +p[1]+m)%1440,v=(x.hr||[]).slice(0,m).filter(q=>q>=30&&q<=220);x.min=m;x.fin=String(Math.floor(f/60)).padStart(2,'0')+':'+String(f%60).padStart(2,'0');x.corregido=true;
+ if(v.length){x.prom=Math.round(v.reduce((a,b)=>a+b,0)/v.length);x.max=Math.max(...v)}}
+const ayer=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const blanco=e=>!e.tipo&&!e.minutos&&!e.esfuerzo&&!e.detalle;
+function sumaEntreno(x){if(S.entrenos.some(e=>e.pulsera?.id===x.id))return false;S.entreno='si';S.entrenos=S.entrenos.filter(e=>!blanco(e));S.entrenos.push({...nuevo(),tipo:x.tipo,minutos:String(x.min),pulsera:{...x}});arma();pinta();return true}
+// los de ayer se cargan solos, salvo que ya hayas contestado vos; los de menos de 5 minutos suelen ser toques sin querer
+function traeEntrenos(l){const a=l.filter(x=>x.dia===ayer()),n=$('entnota');n.hidden=!a.length;if(!a.length)return;
+ if(S.entreno==='no'||S.entrenos.some(e=>!e.pulsera&&!blanco(e))){n.textContent='La pulsera tiene un entrenamiento de ayer. No toqué lo que cargaste vos: si querés usarlo, arriba, en los datos de la pulsera, tocá Sumar al cuestionario.';return}
+ a.filter(x=>x.min>=5).forEach(sumaEntreno);
+ n.textContent=S.entrenos.some(e=>e.pulsera)?'Traje de la pulsera lo que entrenaste ayer. Poné vos qué tan duro fue y revisá el tipo.'+(a.some(x=>x.min>150)?' Hay uno de más de 2 horas y media: si te olvidaste de cerrarlo, corregí “Terminé a las”.':''):'La pulsera solo tiene un registro muy corto de ayer. Si vale, sumalo desde los datos de la pulsera, arriba.'}
 function textoPulsera(p){const t=(n,v,u)=>v&&n+': promedio '+v[0]+u+', mínimo '+v[1]+', máximo '+v[2];
  return['Pulsera, leída el '+p.leido,p.total?'Sueño: '+du(p.total)+' ('+p.ini+' a '+p.fin+'). Profundo '+du(p.profundo)+', liviano '+du(p.liviano)+', REM '+du(p.rem)+', despierto '+du(p.despierto)+(p.corte?', levantado en el medio '+du(p.corte):''):'Sueño: sin datos para hoy',p.calidad.length&&'Calidad según la pulsera (0 a 4): '+p.calidad.join(', '),
- t('Pulsaciones dormido',p.pulso,''),t('Oxígeno dormido',p.oxigeno,' %'),t('HRV dormido',p.hrv,' ms'),p.siestas.length&&'Siestas: '+p.siestas.join(', '),Object.keys(p.horas).length&&'Pulsaciones por hora: '+Object.entries(p.horas).map(([k,v])=>k+'h '+v).join(', '),p.faltan.length&&'No se pudo leer: '+p.faltan.join(', ')].filter(Boolean)}
+ t('Pulsaciones dormido',p.pulso,''),t('Oxígeno dormido',p.oxigeno,' %'),t('HRV dormido',p.hrv,' ms'),p.siestas.length&&'Siestas: '+p.siestas.join(', '),Object.keys(p.horas).length&&'Pulsaciones por hora: '+Object.entries(p.horas).map(([k,v])=>k+'h '+v).join(', '),p.entrenos?.length&&'Entrenamientos en la pulsera: '+p.entrenos.map(x=>x.dia.split('-').reverse().slice(0,2).join('/')+' '+lineaEntreno(x).slice(9)).join('; '),p.faltan.length&&'No se pudo leer: '+p.faltan.join(', ')].filter(Boolean)}
 // llega la lectura de la pulsera: completa las horas salvo que ya las hayas puesto vos
-function alPulsera(p){if(S.fecha&&S.fecha!==hoy())return;S.pulsera=p;if(p.ini&&(S.auto||!S.dormi&&!S.desperte)){S.dormi=p.ini;S.desperte=p.fin;S.corte=p.corte;S.auto=true;$('dormi').value=p.ini;$('desperte').value=p.fin}pinta()}
-window.cuestionario={alPulsera,textoPulsera};
+function alPulsera(p){if(S.fecha&&S.fecha!==hoy())return;S.pulsera=p;if(p.ini&&(S.auto||!S.dormi&&!S.desperte)){S.dormi=p.ini;S.desperte=p.fin;S.corte=p.corte;S.auto=true;$('dormi').value=p.ini;$('desperte').value=p.fin}traeEntrenos(p.entrenos||[]);pinta()}
+window.cuestionario={alPulsera,textoPulsera,sumaEntreno};
 $('guardar').onclick=()=>{
  const f=F(),m=mins(S),falta=[!m&&'las horas',S.calidad==null&&'qué tan bien dormiste',S.veces==null&&'cuántas veces te despertaste',S.energia==null&&'la energía',!S.entreno&&'si entrenaste',S.entreno==='si'&&S.entrenos.some(e=>!e.tipo||!(+e.minutos>0)||!e.esfuerzo)&&'tipo, minutos y esfuerzo de cada entrenamiento'].filter(Boolean);
  // las señales graves se muestran aunque falten datos
  if(falta.length){$('msg').textContent='Te falta completar: '+falta.join(', ')+'.';if(S.alertas.some(x=>/pecho|cabeza/.test(x)))muestra(evalua(S));return}
  if(H.some(x=>x.fecha===f)&&pisar!==f){pisar=f;$('msg').textContent='Ya hay un registro de ese día. Tocá Guardar de nuevo para reemplazarlo.';return}
- const o=JSON.parse(JSON.stringify({...S,fecha:f}));if(o.entreno==='no')o.entrenos=[];
+ const o=JSON.parse(JSON.stringify({...S,fecha:f}));if(o.entreno==='no')o.entrenos=[];o.pulsera?.entrenos?.forEach(x=>delete x.hr);
  const e=evalua(o);o.minutosSueno=m;o.carga=carga(o);o.resultado=e.t;o.puntaje=e.n;o.guardado=new Date().toISOString();
  ult=resumen(o,e);muestra(e);
  const nuevos=[o,...H.filter(x=>x.fecha!==f)].sort((a,b)=>a.fecha<b.fecha?1:-1);
  if(!guarda('amaneci.dias',nuevos)){$('msg').textContent='No se pudo guardar en este navegador. Copiá el resumen y pegalo en el chat.';return}
- H=nuevos;$('msg').textContent='Guardado.';pisar='';S=vacio();llena();historia()};
+ H=nuevos;$('msg').textContent='Guardado.';pisar='';S=vacio();$('entnota').hidden=true;llena();historia()};
 function muestra(e){const r=$('res');r.hidden=false;r.dataset.c=e.c;$('rt').textContent=e.t;$('rn').innerHTML=e.n?e.n+' <small>de 100</small>':'';$('rp').innerHTML=e.n?Object.entries(e.p).map(([k,v])=>`<div class="pt"><span>${k}</span><div><i style="width:${v/PMAX[k]*100}%"></i></div><span>${Math.round(v)}/${PMAX[k]}</span></div>`).join(''):'';$('rd').textContent=e.d;$('rl').innerHTML=e.l.map(x=>`<li>${esc(x)}</li>`).join('');$('copiar').hidden=!ult;r.scrollIntoView({block:'start'});r.focus({preventScroll:true})}
 $('copiar').onclick=async()=>{try{await navigator.clipboard.writeText(ult);$('copiar').textContent='Copiado'}catch(x){$('copiar').textContent='No se pudo copiar'}setTimeout(()=>$('copiar').textContent='Copiar resumen',2000)};
 let abierto='',borrar='';
@@ -254,7 +271,7 @@ var module={exports:{}};
 <script>
 (()=>{
 const {veepooBle:ble,veepooFeature:fn}=module.exports;
-const {alPulsera,textoPulsera}=window.cuestionario,$=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
+const {alPulsera,textoPulsera,sumaEntreno}=window.cuestionario,$=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
 const VP=['f0020001','f0030001','f0080001'].map(x=>x+'-0451-4000-b000-000000000000');
 const lineas=[];let datos=null,ocupado=false;
 const log=t=>{lineas.push(new Date().toTimeString().slice(0,8)+' '+t);if(lineas.length>6000)lineas.shift()};
@@ -303,7 +320,7 @@ async function conectar(todos,cambiar){
 }
 async function leer(todos,cambiar){
   if(ocupado)return;ocupado=true;$('leer').disabled=$('todos').disabled=true;$('avisos').textContent='';$('cambiar').hidden=true;$('pres').hidden=$('salida').hidden=true;
-  const d={bateria:null,sueno:[],bloques:[],faltan:[]};
+  const d={bateria:null,sueno:[],bloques:[],entrenos:[],faltan:[]};
   try{
     estado('Elegí tu pulsera en la lista…',0);await conectar(todos,cambiar);
     const intento=async(n,f)=>{if(!puente.dispositivo.gatt.connected){d.faltan.push(n);return}
@@ -316,9 +333,14 @@ async function leer(todos,cambiar){
       estado('Leyendo las '+n+'…',a);
       const c=await pedir(n,()=>fn.veepooSendReadDailyDataManager({day:dia,package:0}),r=>{if(r.type!==5)return;if(r.content)return r.content;$('barra').value=a+Math.min(100,r.Progress||0)*.4});
       d.bloques.push(...c)});
+    await intento('entrenamientos',async()=>{estado('Buscando tus entrenamientos…',96);
+      const c=await pedir('lista de entrenamientos',()=>fn.veepooSendAppStartMovementPatternD3DataManager(),r=>r.type===14&&r.content?r.content:undefined,6000);
+      for(const i of [0,1,2])if(c['CRC'+i]){await espera(400);
+        const x=await pedir('entrenamiento '+(i+1),()=>fn.veepooSendReadMovementPatternD4DataManager({module:i+1}),r=>r.type===16&&r.content?r.content:undefined);
+        if(x.head&&x.head.startTime)d.entrenos.push(x)}});
     const vistos=new Set();d.bloques=d.bloques.filter(b=>b.date&&!vistos.has(b.date)&&vistos.add(b.date)).sort((x,y)=>x.date<y.date?-1:1);
     datos=d;
-    if(!d.sueno.length&&!d.bloques.length){estado('Me conecté, pero no llegaron datos.',100);aviso('En “Más opciones”, abajo de todo, tocá Copiar registro técnico y pasámelo por el chat.')}
+    if(!d.sueno.length&&!d.bloques.length&&!d.entrenos.length){estado('Me conecté, pero no llegaron datos.',100);aviso('En “Más opciones”, abajo de todo, tocá Copiar registro técnico y pasámelo por el chat.')}
     else{estado('Listo.',100);mostrar(d);$('barra').hidden=true}
     if(d.faltan.length)aviso('No pude leer: '+d.faltan.join(', ')+'. Podés probar de nuevo.');
   }catch(e){log('Error: '+(e.name||'')+' '+e.message);
@@ -344,6 +366,17 @@ function analizar(d){
   const suma=k=>tramos.reduce((a,x)=>a+(x.s[k]||0),0);
   const cuenta=n=>tramos.reduce((a,x)=>a+(x.s.sleepCurve||[]).filter(v=>v===n).length,0);
   return{tramos,siestas,min,noche:dormido(min),hrv:dormido(hrv),ox:dormido(ox),total:suma('sleepTotalTime'),profundo:suma('deepSleepTime'),liviano:suma('lightSleepTime'),otro:suma('otherSleepTime'),rem:cuenta(2),despierto:cuenta(4)}}
+
+/* Nombre en castellano y tipo del cuestionario para cada deporte de la pulsera. */
+const DEP={OutdoorRun:['Correr al aire libre','Correr'],IutdoorRun:['Correr bajo techo','Correr'],Treadmill:['Cinta','Correr'],TrailRunning:['Correr en sendero','Correr'],LongDistanceRunning:['Carrera larga','Correr'],
+  OutdoorWalk:['Caminata al aire libre','Caminata'],IutdoorWalk:['Caminata bajo techo','Caminata'],StrongWalk:['Caminata rápida','Caminata'],RaceWalking:['Marcha','Caminata'],Hiking:['Senderismo','Caminata'],
+  OutdoorCycle:['Bici al aire libre','Bici'],StationaryBike:['Bici fija','Bici'],SpinningBike:['Spinning','Bici'],MountainBiking:['Mountain bike','Bici'],RugbyFootball:['Rugby','Rugby'],Zumba:['Zumba','Zumba'],CrossTraining:['Entrenamiento cruzado','Crossfit'],
+  Fitness:['Fitness','Gimnasio'],Weightlifting:['Pesas','Gimnasio'],IndoorFitness:['Fitness bajo techo','Gimnasio'],StrengthTraining:['Fuerza','Gimnasio'],BodybuildingExercise:['Musculación','Gimnasio'],CoreTraining:['Zona media','Gimnasio'],SquatTraining:['Sentadillas','Gimnasio'],Dumbbel:['Mancuernas','Gimnasio'],Barbell:['Barra','Gimnasio'],
+  HIIT:['HIIT','Otro'],Football:['Fútbol','Otro'],Swim:['Natación','Otro'],Elliptical:['Elíptico','Otro'],RowingMachine:['Remo','Otro'],JumpRope:['Soga','Otro'],Yoga:['Yoga','Otro'],Stretch:['Elongación','Otro'],Boxing:['Boxeo','Otro'],Basketball:['Básquet','Otro'],Tennis:['Tenis','Otro'],Dance:['Baile','Otro'],Aerobics:['Aeróbico','Otro']};
+function entreno({head,data}){const m=head.movementData||{},f=s=>{const [a,b,c,h,n,g]=s.split('-').map(Number);return new Date(a,b-1,c,h,n,g||0)},ini=f(head.startTime),fin=f(head.endTime),v=(data||[]).map(q=>q.heartRate).filter(q=>q>=30&&q<=220);
+  if(!(fin>ini)||fin-ini>864e5)return null;
+  const k=String(m.sportType||'').replace('VPDeviceRuningMode',''),[nombre,tipo]=DEP[k]||[k&&k!=='Common'?k.replace(/([a-z])([A-Z])/g,'$1 $2'):'Entrenamiento',k&&k!=='Common'?'Otro':''],bien=q=>q>=30&&q<=220?q:null;
+  return{id:+ini,dia:iso(ini).slice(0,10),ini:hora(ini),fin:hora(fin),min:Math.max(1,Math.round((m.duration||(fin-ini)/1e3)/60)),nombre,tipo,hr:(data||[]).map(q=>q.heartRate||0),prom:bien(m.avgHeartRate)||prom(v),max:bien(m.maxHeartRate)||(v.length?Math.max(...v):null)}}
 
 const NS='http://www.w3.org/2000/svg';
 const el=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
@@ -387,13 +420,17 @@ function mostrar(d){
   if(r.noche.length){const v=r.noche.map(p=>p[1]);m.append(nodo('h3','Pulsaciones mientras dormías'),fichas([['Promedio',prom(v)],['Mínima',Math.min(...v)],['Máxima',Math.max(...v)],['Oxígeno promedio',r.ox.length?prom(r.ox.map(p=>p[1]))+' %':null],['HRV promedio',r.hrv.length?prom(r.hrv.map(p=>p[1]))+' ms':null]]),...graficoPulso(r.noche))}
   const hoy=new Date();hoy.setHours(0,0,0,0);const dia=r.min.filter(p=>p[0]>=+hoy);
   if(dia.length>1)m.append(nodo('h3','Pulsaciones de hoy'),...graficoPulso(dia));
+  const es=lista(d);if(es.length){m.append(nodo('h3','Entrenamientos guardados en la pulsera'));
+    for(const x of es){m.append(nodo('p',x.nombre+', '+x.dia.split('-').reverse().slice(0,2).join('/')+' de '+x.ini+' a '+x.fin),fichas([['Duración',dur(x.min)],['Pulso promedio',x.prom],['Pulso máximo',x.max]]));
+      const b=nodo('button','Sumar al cuestionario');b.type='button';b.style.width='100%';b.onclick=()=>{b.textContent=sumaEntreno(x)?'Sumado':'Ya estaba sumado'};m.append(b)}}
   if(d.bateria&&d.bateria.VPDeviceIsPercent)m.append(nodo('p','Batería de la pulsera: '+d.bateria.VPDeviceElectricPercent+' %','mut'));
   m.hidden=$('salida').hidden=false;alPulsera(compacto(d))}
+const lista=d=>d.entrenos.map(entreno).filter(Boolean).sort((a,b)=>b.id-a.id);
 function compacto(d){const r=d.resumen,tr=a=>{if(!a.length)return null;const v=a.map(p=>p[1]);return[prom(v),Math.min(...v),Math.max(...v)]},T=r.tramos,h={};
   for(const [t,v] of r.min){const k=iso(new Date(t)).slice(5,13);(h[k]=h[k]||[]).push(v)}
   const acostado=T.length?Math.round((T[T.length-1].fin-T[0].ini)/6e4):0,dormido=T.reduce((a,t)=>a+Math.round((t.fin-t.ini)/6e4),0);
   return{leido:iso(new Date()),ini:T.length?hora(T[0].ini):'',fin:T.length?hora(T[T.length-1].fin):'',corte:acostado-dormido,total:r.total,profundo:r.profundo,liviano:r.liviano,rem:r.rem||r.otro,despierto:r.despierto,calidad:T.map(t=>t.s.sleepQuality),
-    pulso:tr(r.noche),oxigeno:tr(r.ox),hrv:tr(r.hrv),siestas:r.siestas.map(t=>hora(t.ini)+' a '+hora(t.fin)),horas:Object.fromEntries(Object.entries(h).map(([k,v])=>[k,prom(v)])),faltan:d.faltan}}
+    pulso:tr(r.noche),oxigeno:tr(r.ox),hrv:tr(r.hrv),siestas:r.siestas.map(t=>hora(t.ini)+' a '+hora(t.fin)),horas:Object.fromEntries(Object.entries(h).map(([k,v])=>[k,prom(v)])),entrenos:lista(d),faltan:d.faltan}}
 
 async function copiar(b,t){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiado'}catch(e){const a=nodo('textarea');a.value=t;document.body.append(a);a.select();b.textContent=document.execCommand('copy')?'Copiado':'No se pudo copiar';a.remove()}setTimeout(()=>b.textContent=o,2500)}
 $('leer').onclick=()=>leer(false);$('todos').onclick=()=>leer(true);$('cambiar').onclick=()=>leer(false,true);
