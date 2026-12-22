@@ -38,7 +38,7 @@ h3{font-size:19px;line-height:1.2;margin:28px 0 8px}progress{width:100%;height:1
 <button type="button" class="main" id="leer">Leer mi pulsera</button>
 <button type="button" id="todos" style="width:100%;margin-top:8px" hidden>No aparece: mostrar todos</button>
 <div id="estado" role="status"></div><progress id="barra" max="100" value="0" hidden aria-label="Avance de la lectura"></progress>
-<div id="avisos"></div><div id="pres" hidden></div>
+<div id="avisos"></div><button type="button" id="cambiar" style="width:100%;margin-top:8px" hidden>Cambié de pulsera: usar otra</button><div id="pres" hidden></div>
 </div></section>
 <section class="band"><div class="in">
 <h2>Cómo dormiste</h2><p class="mut" id="origen" style="margin-bottom:14px">Si leés la pulsera, las horas se completan solas.</p>
@@ -282,7 +282,7 @@ const hora=d=>p2(d.getHours())+':'+p2(d.getMinutes()),dur=m=>m<60?m+' min':Math.
 const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+hora(d);
 const prom=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
 
-async function conectar(todos){
+async function conectar(todos,cambiar){
   const optionalServices=VP;
   puente.dispositivo=await navigator.bluetooth.requestDevice(todos?{acceptAllDevices:true,optionalServices}:{filters:[{namePrefix:'H7'}],optionalServices});
   puente.dispositivo.ongattserverdisconnected=()=>{log('Desconectada');puente.estado&&puente.estado({connected:false});if(pedido)pedido.corta(new Error('se cortó la conexión'))};
@@ -295,13 +295,17 @@ async function conectar(todos){
   const clave=await pedir('clave',()=>fn.veepooBlePasswordCheckManager({isPair:false}),r=>r.type===1?r.content:undefined);
   log('Clave: '+clave.VPDeviceAck+', versión '+clave.VPDeviceVersion);
   if(['verifyNotPass','setupFailed','readFailed'].includes(clave.VPDeviceAck))throw new Error('la pulsera rechazó la clave de fábrica');
+  /* En casa hay varias H7: recuerda cuál es la de este celu y frena si es otra. */
+  const mac=clave.VPDeviceMAC;let mia=null;try{mia=localStorage.getItem('amaneci.pulsera')}catch(e){}
+  if(mac&&mia&&mia!==mac&&!cambiar){const e=new Error('otra pulsera');e.name='Otra';throw e}
+  if(mac)try{localStorage.setItem('amaneci.pulsera',mac)}catch(e){}
   await espera(2000);
 }
-async function leer(todos){
-  if(ocupado)return;ocupado=true;$('leer').disabled=$('todos').disabled=true;$('avisos').textContent='';$('pres').hidden=$('salida').hidden=true;
+async function leer(todos,cambiar){
+  if(ocupado)return;ocupado=true;$('leer').disabled=$('todos').disabled=true;$('avisos').textContent='';$('cambiar').hidden=true;$('pres').hidden=$('salida').hidden=true;
   const d={bateria:null,sueno:[],bloques:[],faltan:[]};
   try{
-    estado('Elegí tu pulsera en la lista…',0);await conectar(todos);
+    estado('Elegí tu pulsera en la lista…',0);await conectar(todos,cambiar);
     const intento=async(n,f)=>{if(!puente.dispositivo.gatt.connected){d.faltan.push(n);return}
       try{await f()}catch(e){log('Falló '+n+': '+e.message);d.faltan.push(n)}await espera(400)};
     await intento('batería',async()=>{estado('Leyendo la batería…',6);d.bateria=await pedir('batería',()=>fn.veepooReadElectricQuantityManager(),r=>r.name==='电池电量读取'?r.content:undefined,6000)});
@@ -318,7 +322,8 @@ async function leer(todos){
     else{estado('Listo.',100);mostrar(d);$('barra').hidden=true}
     if(d.faltan.length)aviso('No pude leer: '+d.faltan.join(', ')+'. Podés probar de nuevo.');
   }catch(e){log('Error: '+(e.name||'')+' '+e.message);
-    if(e.name==='NotFoundError'){estado('No se eligió ninguna pulsera.');$('todos').hidden=false}
+    if(e.name==='Otra'){estado('Esta no es la pulsera que usás siempre en este equipo.');$('barra').hidden=true;$('cambiar').hidden=false;aviso('No leí nada. Tocá Leer de nuevo y elegí la otra H7 de la lista.')}
+    else if(e.name==='NotFoundError'){estado('No se eligió ninguna pulsera.');$('todos').hidden=false}
     else{estado('No se pudo leer: '+e.message+'.');aviso('Cerrá GBand y fijate que la pulsera no esté conectada a otro equipo. En el iPhone podés ir a Ajustes, Bluetooth, tocar la (i) de la H7, Olvidar, y probar de nuevo. Si se repite, pasame el registro técnico, que está en “Más opciones”.')}}
   finally{try{puente.dispositivo&&puente.dispositivo.gatt.disconnect()}catch(e){}ocupado=false;$('leer').disabled=$('todos').disabled=false;$('leer').textContent='Leer de nuevo';pintarLog()}
 }
@@ -391,7 +396,7 @@ function compacto(d){const r=d.resumen,tr=a=>{if(!a.length)return null;const v=a
     pulso:tr(r.noche),oxigeno:tr(r.ox),hrv:tr(r.hrv),siestas:r.siestas.map(t=>hora(t.ini)+' a '+hora(t.fin)),horas:Object.fromEntries(Object.entries(h).map(([k,v])=>[k,prom(v)])),faltan:d.faltan}}
 
 async function copiar(b,t){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiado'}catch(e){const a=nodo('textarea');a.value=t;document.body.append(a);a.select();b.textContent=document.execCommand('copy')?'Copiado':'No se pudo copiar';a.remove()}setTimeout(()=>b.textContent=o,2500)}
-$('leer').onclick=()=>leer(false);$('todos').onclick=()=>leer(true);
+$('leer').onclick=()=>leer(false);$('todos').onclick=()=>leer(true);$('cambiar').onclick=()=>leer(false,true);
 $('pcopiar').onclick=e=>copiar(e.currentTarget,textoPulsera(compacto(datos)).join('\n'));
 $('copiarlog').onclick=e=>copiar(e.currentTarget,lineas.join('\n')||'Vacío');
 $('bajar').onclick=()=>{const {resumen:_,...d}=datos,a=nodo('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='pulsera-'+iso(new Date()).slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
