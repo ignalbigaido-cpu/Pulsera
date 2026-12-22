@@ -99,7 +99,7 @@ const uno=n=>Array.from({length:n},(_,i)=>[i+1,i+1]);
 const OPT={calidad:[[1,'Pésimo'],[2,'Mal'],[3,'Normal'],[4,'Bien'],[5,'Excelente']],veces:[[0,'Ninguna'],[1,'1'],[2,'2'],[3,'3'],[4,'4 o más']],energia:uno(10),entreno:[['si','Sí'],['no','No']],
 anoche:['Alcohol','Café tarde','Cena pesada','Mucha pantalla','Estrés','Siesta larga'].map(x=>[x,x]),
 alertas:['Me siento enfermo','Mareos','Golpe en la cabeza','Dolor de pecho no muscular'].map(x=>[x,x])};
-const NIV=['','leve','moderado','fuerte'],TXT=['dormi','desperte','notas'],TIPOS=['Gimnasio','Rugby','Bici','Correr','Otro'],nuevo=()=>({tipo:'',minutos:'',esfuerzo:null,detalle:''});
+const NIV=['','leve','moderado','fuerte'],TXT=['dormi','desperte','notas'],TIPOS=['Gimnasio','Rugby','Bici','Correr','Caminata','Crossfit','Zumba','Otro'],nuevo=()=>({tipo:'',minutos:'',esfuerzo:null,detalle:''});
 const vacio=()=>({fecha:'',calidad:null,veces:null,energia:null,entreno:null,entrenos:[],pulsera:null,corte:0,auto:false,anoche:[],alertas:[],dolor:{},dormi:'',desperte:'',notas:''});
 let S=vacio(),H=[],pisar='',ult='',espalda=false;
 const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
