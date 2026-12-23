@@ -158,7 +158,7 @@ $('ents').addEventListener('input',ev=>{const t=ev.target,c=t.dataset.c,d=t.clos
   else if(c!=='minutos'){e.minutos='';d.querySelector('[data-c=minutos]').value='';d.querySelector('[data-linea]').textContent='Revisá la hora: tiene que ser posterior a las '+x.ini+' y dentro de las 10 horas.'}}
  pinta()});
 $('ents').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const i=+b.closest('.en').dataset.i,e=S.entrenos[i];
- if(b.dataset.t)e.tipo=b.dataset.t;else if(b.dataset.x)e.esfuerzo=+b.dataset.x;else{S.entrenos.splice(i,1);arma()}pinta()};
+ if(b.dataset.t)e.tipo=b.dataset.t;else if(b.dataset.x)e.esfuerzo=+b.dataset.x;else{if(e.pulsera)S.fuera=[...(S.fuera||[]),e.pulsera.id];S.entrenos.splice(i,1);arma()}pinta()};
 $('otro').onclick=()=>{S.entrenos.push(nuevo());arma();pinta();$('ents').lastElementChild.scrollIntoView({block:'start'})};
 const lee=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))??v}catch(x){return v}},guarda=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(x){return false}};
 // borrador: si el navegador recarga la página, no se pierde lo que venías completando
@@ -208,7 +208,7 @@ const ayer=()=>{const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear
 const blanco=e=>!e.tipo&&!e.minutos&&!e.esfuerzo&&!e.detalle;
 function sumaEntreno(x){if(S.entrenos.some(e=>e.pulsera?.id===x.id))return false;S.entreno='si';S.entrenos=S.entrenos.filter(e=>!blanco(e));S.entrenos.push({...nuevo(),tipo:x.tipo,minutos:String(x.min),pulsera:{...x}});arma();pinta();return true}
 // los de ayer se cargan solos, salvo que ya hayas contestado vos; los de menos de 5 minutos suelen ser toques sin querer
-function traeEntrenos(l){const a=l.filter(x=>x.dia===ayer()),n=$('entnota');n.hidden=!a.length;if(!a.length)return;
+function traeEntrenos(l){const a=l.filter(x=>x.dia===ayer()&&!S.fuera?.includes(x.id)),n=$('entnota');n.hidden=!a.length;if(!a.length)return;
  if(S.entreno==='no'||S.entrenos.some(e=>!e.pulsera&&!blanco(e))){n.textContent='La pulsera tiene un entrenamiento de ayer. No toqué lo que cargaste vos: si querés usarlo, en la pestaña Entreno tocá Sumar al registro de ayer.';return}
  a.filter(x=>x.min>=5).forEach(sumaEntreno);
  n.textContent=S.entrenos.some(e=>e.pulsera)?'Traje de la pulsera lo que entrenaste ayer. Poné vos qué tan duro fue y revisá el tipo.'+(a.some(x=>x.min>150)?' Hay uno de más de 2 horas y media: si te olvidaste de cerrarlo, corregí “Terminé a las”.':''):'La pulsera solo tiene un registro muy corto de ayer. Si vale, sumalo desde la pestaña Entreno.'}
@@ -216,7 +216,7 @@ function textoPulsera(p){const t=(n,v,u)=>v&&n+': promedio '+v[0]+u+', mínimo '
  return['Pulsera, leída el '+p.leido,p.total?'Sueño: '+du(p.total)+' ('+p.ini+' a '+p.fin+'). Profundo '+du(p.profundo)+', liviano '+du(p.liviano)+', REM '+du(p.rem)+', despierto '+du(p.despierto)+(p.corte?', levantado en el medio '+du(p.corte):''):'Sueño: sin datos para hoy',p.calidad.length&&'Calidad según la pulsera (0 a 4): '+p.calidad.join(', '),
  t('Pulsaciones dormido',p.pulso,''),t('Oxígeno dormido',p.oxigeno,' %'),t('HRV dormido',p.hrv,' ms'),p.reposo&&'Pulso en reposo (sus 3 mediciones más bajas): '+p.reposo,p.pasos?.some(v=>v!=null)&&'Pasos: hoy '+(p.pasos[0]??'sin dato')+', ayer '+(p.pasos[1]??'sin dato'),p.siestas.length&&'Siestas: '+p.siestas.join(', '),Object.keys(p.horas).length&&'Pulsaciones por hora: '+Object.entries(p.horas).map(([k,v])=>k+'h '+v).join(', '),p.entrenos?.length&&'Entrenamientos en la pulsera: '+p.entrenos.map(x=>x.dia.split('-').reverse().slice(0,2).join('/')+' '+lineaEntreno(x).slice(9)).join('; '),p.faltan.length&&'No se pudo leer: '+p.faltan.join(', ')].filter(Boolean)}
 // llega la lectura de la pulsera: completa las horas salvo que ya las hayas puesto vos
-function alPulsera(p){anota(p);if(S.fecha&&S.fecha!==hoy())return;S.pulsera=p;if(p.ini&&(S.auto||!S.dormi&&!S.desperte)){S.dormi=p.ini;S.desperte=p.fin;S.corte=p.corte;S.auto=true;$('dormi').value=p.ini;$('desperte').value=p.fin}traeEntrenos(p.entrenos||[]);pinta()}
+function alPulsera(p){anota(p);if(H.some(o=>o.fecha===hoy()&&o.pulsera))return;if(S.fecha&&S.fecha!==hoy())return;S.pulsera=p;if(p.ini&&(S.auto||!S.dormi&&!S.desperte)){S.dormi=p.ini;S.desperte=p.fin;S.corte=p.corte;S.auto=true;$('dormi').value=p.ini;$('desperte').value=p.fin}traeEntrenos(p.entrenos||[]);pinta()}
 
 // ---- tablero: datos por día, guardados solo en este equipo
 let M=(()=>{try{return JSON.parse(localStorage.getItem('amaneci.metricas'))||{}}catch(x){return{}}})();
@@ -356,9 +356,9 @@ const hora=d=>p2(d.getHours())+':'+p2(d.getMinutes()),dur=m=>m<60?m+' min':Math.
 const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+' '+hora(d);
 const prom=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
 
-async function conectar(todos,cambiar){
+async function conectar(todos,cambiar,conocida){
   const optionalServices=VP;
-  puente.dispositivo=await navigator.bluetooth.requestDevice(todos?{acceptAllDevices:true,optionalServices}:{filters:[{namePrefix:'H7'}],optionalServices});
+  puente.dispositivo=conocida||await navigator.bluetooth.requestDevice(todos?{acceptAllDevices:true,optionalServices}:{filters:[{namePrefix:'H7'}],optionalServices});
   puente.dispositivo.ongattserverdisconnected=()=>{log('Desconectada');puente.estado&&puente.estado({connected:false});if(pedido)pedido.corta(new Error('se cortó la conexión'))};
   $('barra').hidden=false;estado('Conectando…',3);
   await new Promise((ok,mal)=>{const t=setTimeout(()=>mal(new Error('no se pudo conectar')),25000);
@@ -372,14 +372,14 @@ async function conectar(todos,cambiar){
   /* En casa hay varias H7: recuerda cuál es la de este celu y frena si es otra. */
   const mac=clave.VPDeviceMAC;let mia=null;try{mia=localStorage.getItem('amaneci.pulsera')}catch(e){}
   if(mac&&mia&&mia!==mac&&!cambiar){const e=new Error('otra pulsera');e.name='Otra';throw e}
-  if(mac)try{localStorage.setItem('amaneci.pulsera',mac)}catch(e){}
+  if(mac)try{localStorage.setItem('amaneci.pulsera',mac);localStorage.setItem('amaneci.dispositivo',puente.dispositivo.id)}catch(e){}
   await espera(2000);
 }
-async function leer(todos,cambiar){
+async function leer(todos,cambiar,conocida){
   if(ocupado)return;ocupado=true;$('leer').disabled=$('todos').disabled=true;$('avisos').textContent='';$('cambiar').hidden=true;$('salida').hidden=true;
   const d={leida:Date.now(),bateria:null,sueno:[],bloques:[],entrenos:[],faltan:[]};
   try{
-    estado('Elegí tu pulsera en la lista…',0);await conectar(todos,cambiar);
+    estado(conocida?'Buscando tu pulsera…':'Elegí tu pulsera en la lista…',0);await conectar(todos,cambiar,conocida);
     const intento=async(n,f)=>{if(!puente.dispositivo.gatt.connected){d.faltan.push(n);return}
       try{await f()}catch(e){log('Falló '+n+': '+e.message);d.faltan.push(n)}await espera(400)};
     await intento('batería',async()=>{estado('Leyendo la batería…',6);d.bateria=await pedir('batería',()=>fn.veepooReadElectricQuantityManager(),r=>r.name==='电池电量读取'?r.content:undefined,6000)});
@@ -401,7 +401,8 @@ async function leer(todos,cambiar){
     else{estado('Listo.',100);mostrar(d);alPulsera(compacto(d));recordar(d);$('barra').hidden=true}
     if(d.faltan.length)aviso('No pude leer: '+d.faltan.join(', ')+'. Podés probar de nuevo.');
   }catch(e){log('Error: '+(e.name||'')+' '+e.message);
-    if(e.name==='Otra'){estado('Esta no es la pulsera que usás siempre en este equipo.');$('barra').hidden=true;$('cambiar').hidden=false;aviso('No leí nada. Tocá Leer de nuevo y elegí la otra H7 de la lista.')}
+    if(conocida){estado('No la encontré sola. Acercá la pulsera y tocá el botón.');$('barra').hidden=true}
+    else if(e.name==='Otra'){estado('Esta no es la pulsera que usás siempre en este equipo.');$('barra').hidden=true;$('cambiar').hidden=false;aviso('No leí nada. Tocá Leer de nuevo y elegí la otra H7 de la lista.')}
     else if(e.name==='NotFoundError'){estado('No se eligió ninguna pulsera.');$('todos').hidden=false}
     else{estado('No se pudo leer: '+e.message+'.');aviso('Cerrá GBand y fijate que la pulsera no esté conectada a otro equipo. En el iPhone podés ir a Ajustes, Bluetooth, tocar la (i) de la H7, Olvidar, y probar de nuevo. Si se repite, pasame el registro técnico, que está en “Más opciones”.')}}
   finally{try{puente.dispositivo&&puente.dispositivo.gatt.disconnect()}catch(e){}ocupado=false;$('leer').disabled=$('todos').disabled=false;$('leer').textContent='Leer de nuevo';pintarLog()}
@@ -500,11 +501,20 @@ function compacto(d){const r=d.resumen,tr=a=>{if(!a.length)return null;const v=a
     pulso:tr(r.noche),oxigeno:tr(r.ox),hrv:tr(r.hrv),siestas:r.siestas.map(t=>hora(t.ini)+' a '+hora(t.fin)),horas:Object.fromEntries(Object.entries(h).map(([k,v])=>[k,prom(v)])),entrenos:lista(d),faltan:d.faltan}}
 
 async function copiar(b,t){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiado'}catch(e){const a=nodo('textarea');a.value=t;document.body.append(a);a.select();b.textContent=document.execCommand('copy')?'Copiado':'No se pudo copiar';a.remove()}setTimeout(()=>b.textContent=o,2500)}
+/* Lee sola al abrir o al volver a la página, si el navegador deja reconectar una pulsera ya elegida. */
+let ultimoIntento=0;
+async function sola(){
+  if(ocupado||document.hidden||!navigator.bluetooth||!navigator.bluetooth.getDevices||Date.now()-ultimoIntento<6e5||datos&&Date.now()-datos.leida<18e5)return;
+  let id,mac;try{id=localStorage.getItem('amaneci.dispositivo');mac=localStorage.getItem('amaneci.pulsera')}catch(e){}
+  if(!mac)return;ultimoIntento=Date.now();
+  try{const l=(await navigator.bluetooth.getDevices()).filter(x=>/^H7/.test(x.name||'')),x=l.find(q=>q.id===id)||(l.length===1?l[0]:null);log('Lectura sola: '+l.length+' H7 conocidas');if(x)await leer(false,false,x)}catch(e){log('Lectura sola: '+e.message)}}
+document.addEventListener('visibilitychange',sola);
 $('leer').onclick=()=>leer(false);$('todos').onclick=()=>leer(true);$('cambiar').onclick=()=>leer(false,true);
 $('pcopiar').onclick=e=>copiar(e.currentTarget,textoPulsera(compacto(datos)).join('\n'));
 $('copiarlog').onclick=e=>copiar(e.currentTarget,lineas.join('\n')||'Vacío');
 $('bajar').onclick=()=>{const {resumen:_,...d}=datos,a=nodo('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='pulsera-'+iso(new Date()).slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 try{const u=JSON.parse(localStorage.getItem('amaneci.lectura'));if(u&&iso(new Date(u.leida)).slice(0,10)===iso(new Date()).slice(0,10)){datos=u;mostrar(u)}}catch(e){log('Lectura guardada: '+e.message)}
+sola();
 if(!navigator.bluetooth){$('leer').disabled=true;estado('Este navegador no tiene Bluetooth web. En la compu usá Chrome y en el iPhone, Bluefy.')}
 })();
 </script></body></html>
