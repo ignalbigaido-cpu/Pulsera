@@ -34,12 +34,15 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 #nav button{border:0;border-radius:0;min-height:52px;padding:4px 0;font-size:13px;color:var(--mut)}#nav button[aria-current=page]{background:none;color:var(--ink);font-weight:750;box-shadow:inset 0 3px var(--act)}
 .hero{display:flex;gap:18px;align-items:center}.hero svg{width:132px;flex:none}.hero .n{font-size:38px;font-weight:800;fill:var(--ink)}
 .fic{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin:22px 0}.fic dt{color:var(--mut);font-size:14px}.fic dd{margin:0}.fic b{display:block;font-size:24px;line-height:1.2}
+.zb{display:flex;gap:2px;height:34px;margin:12px 0}.zb i{border-radius:4px;min-width:3px}.zr{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.zr>b:first-child{background:var(--z);color:#0e1420;border-radius:8px;text-align:center;padding:7px 0;font-size:17px}.zr>b:last-child{font-size:20px}.zr small{display:block}.zr.top{font-weight:700}
+#zonaHoy:empty{display:none}
 .bar{display:grid;grid-template-columns:64px minmax(0,1fr) 78px;gap:10px;align-items:center;margin:7px 0;font-size:15px}.bar.w{grid-template-columns:112px minmax(0,1fr) 78px}.bar div{height:16px}.bar i{display:block;height:100%;background:var(--act);border-radius:0 4px 4px 0;min-width:2px}.bar span:last-child{text-align:right;font-weight:650}
 </style>
 </head><body>
 <header class="band" style="padding-bottom:6px"><div class="in"><h1 id="titulo">Hoy</h1></div></header>
 <main>
 <section class="band" data-tab="hoy" style="padding-top:12px;padding-bottom:0"><div class="in" id="tabHoy"></div></section>
+<section class="band" data-tab="hoy" style="padding-top:0;padding-bottom:0"><div class="in" id="zonaHoy"></div></section>
 <section class="band" data-tab="hoy" id="pulsera" style="padding-bottom:0"><div class="in">
 <h2>Tu pulsera</h2>
 <p class="mut">Cerrá GBand antes de leer. Si usás la compu, apagá también el Bluetooth del iPhone.</p>
@@ -49,8 +52,9 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 <div id="avisos"></div><button type="button" id="cambiar" style="width:100%;margin-top:8px" hidden>Cambié de pulsera: usar otra</button><div id="presH" class="pres" hidden></div>
 </div></section>
 <section class="band" data-tab="sueno" style="padding-top:12px"><div class="in"><div id="tabSueno"></div><div id="presS" class="pres"></div></div></section>
-<section class="band" data-tab="entreno" style="padding-top:12px"><div class="in"><div id="presE" class="pres"></div><div id="tabEntreno"></div>
-<h3>Zonas de pulso</h3><div class="f"><label for="edad">Tu edad</label><input type="number" inputmode="numeric" min="10" max="99" id="edad" style="max-width:140px;display:block;margin-bottom:6px"><small>Se usa para estimar tu pulso máximo (208 − 0,7 × edad). Es una estimación, no una medición, y queda solo en este equipo.</small></div><div id="zonas"></div></div></section>
+<section class="band" data-tab="entreno" style="padding-top:12px"><div class="in"><div id="zonas"></div>
+<details id="edadBox"><summary>Tu edad, para calcular las zonas</summary><div class="f"><label for="edad">Edad</label><input type="number" inputmode="numeric" min="10" max="99" id="edad" style="max-width:140px;display:block;margin-bottom:6px"><small>El pulso máximo se estima con 208 − 0,7 × edad. Es una estimación, no una medición, y queda solo en este equipo.</small></div></details>
+<div id="presE" class="pres"></div><div id="tabEntreno"></div></div></section>
 <section class="band" data-tab="cuest" style="padding-top:12px"><div class="in">
 <h2>Cómo dormiste</h2><p class="mut" id="origen" style="margin-bottom:14px">Si leés la pulsera, las horas se completan solas.</p>
 <div class="f"><label for="fecha">Mañana del</label><input type="date" id="fecha"></div>
@@ -115,7 +119,7 @@ const NIV=['','leve','moderado','fuerte'],TXT=['dormi','desperte','notas'],TIPOS
 const vacio=()=>({fecha:'',calidad:null,veces:null,energia:null,entreno:null,entrenos:[],pulsera:null,corte:0,auto:false,anoche:[],alertas:[],dolor:{},dormi:'',desperte:'',notas:''});
 let S=vacio(),H=[],pisar='',ult='',espalda=false;
 const TIT={hoy:'Hoy',sueno:'Sueño',entreno:'Entreno',cuest:'¿Cómo amaneciste?',hist:'Historial'};let pest='hoy',verRes=false;
-function ir(t,arriba=true){pest=t;document.querySelectorAll('[data-tab]').forEach(e=>{e.hidden=e.dataset.tab!==t||e.id==='res'&&!verRes});document.querySelectorAll('#nav button').forEach(b=>b.dataset.ir===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('titulo').textContent=TIT[t];if(arriba)scrollTo(0,0)}
+function ir(t,arriba=true){pest=t;document.querySelectorAll('[data-tab]').forEach(e=>{e.hidden=e.dataset.tab!==t||e.id==='res'&&!verRes});document.querySelectorAll('#nav button').forEach(b=>b.dataset.ir===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('titulo').textContent=TIT[t];zonas();if(arriba)scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(b)ir(b.dataset.ir)});
 const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const F=()=>S.fecha||hoy();
@@ -250,11 +254,18 @@ function tablero(){const f=hoy(),o=H.find(x=>x.fecha===f),e=o&&evalua(o),n=e?.n,
   '<h3>Fuerza, cardio y descanso</h3>'+(g.Fuerza+g.Cardio+g.Otro?barras([['Fuerza',g.Fuerza],['Cardio',g.Cardio],...(g.Otro?[['Otro',g.Otro]]:[])],v=>v+' min',1):'<p class="mut">Aparece cuando registres entrenamientos.</p>')+`<p class="mut">Días de descanso: ${desc}.</p>`+'<h3>Pasos</h3>'+barras(ps,v=>v.toLocaleString('es-AR'));zonas()}
 // zonas: porcentaje del pulso máximo estimado, sobre el último entrenamiento con pulso minuto a minuto
 let entPul=[];
-function zonas(){const ed=+lee2('amaneci.edad'),x=entPul.find(q=>q.hr?.some(v=>v>0)&&q.min>=5)||H.flatMap(o=>o.entrenos||[]).map(e=>e.pulsera).find(q=>q?.hr?.length);
- if(!(ed>=10&&ed<=99)){$('zonas').innerHTML='<p class="mut">Poné tu edad para ver las zonas.</p>';return}
- if(!x){$('zonas').innerHTML='<p class="mut">Aparecen cuando la pulsera tenga un entrenamiento con pulso.</p>';return}
- const mx=208-.7*ed,z=[0,0,0,0,0];x.hr.slice(0,x.min).forEach(v=>{const q=v/mx;if(v>=30&&q>=.5)z[Math.min(4,Math.floor(q*10+1e-9)-5)]++});
- $('zonas').innerHTML=`<p>${esc(x.nombre)}, ${esc(x.dia.split('-').reverse().slice(0,2).join('/'))}. Pulso máximo estimado: ${Math.round(mx)}.</p>`+barras(['Muy suave','Suave','Moderado','Fuerte','Máximo'].map((n,i)=>[n,z[i]]).reverse(),v=>v+' min',1)}
+let zSel=null;
+const ZN=[['Muy suave','Entrada en calor o recuperación','#a9b7de'],['Suave','Podés charlar sin problema','#5eb0ea'],['Moderado','Hablás con frases cortas','#4fc58a'],['Fuerte','Te cuesta hablar','#ffab4a'],['Máximo','Al límite, solo por ratos cortos','#ff7480']];
+function zonas(){const ed=+lee2('amaneci.edad'),vistos=new Set(),L=[...entPul,...H.flatMap(o=>o.entrenos||[]).map(e=>e.pulsera),...S.entrenos.map(e=>e.pulsera)].filter(q=>q?.min>=5&&q.hr?.some(v=>v>0)).reverse().filter(q=>!vistos.has(q.id)&&vistos.add(q.id)).sort((a,b)=>b.id-a.id).slice(0,3),x=L.find(q=>q.id===zSel)||L[0],ok=ed>=10&&ed<=99,tt='<h2>Zonas de pulso</h2>';
+ $('zonaHoy').innerHTML='';
+ if(!ok){$('zonas').innerHTML=tt+'<p>Poné tu edad acá abajo para calcular tus 5 zonas.</p>';$('edadBox').open=true;return}
+ const mx=208-.7*ed,ra=ZN.map((_,i)=>[Math.ceil(mx*(.5+i/10)),i<4?Math.ceil(mx*(.6+i/10))-1:null]),cuenta=x=>{const z=[0,0,0,0,0];x.hr.slice(0,x.min).forEach(v=>{const i=ra.findLastIndex?ra.findLastIndex(q=>v>=q[0]):[4,3,2,1,0].find(k=>v>=ra[k][0])??-1;if(i>=0)z[i]++});return z};
+ const cab=x=>esc(x.nombre)+', '+esc(x.dia.split('-').reverse().slice(0,2).join('/')),tira=z=>`<div class="zb" role="img" aria-label="${ZN.map((n,i)=>'Zona '+(i+1)+': '+z[i]+' min').join(', ')}">${z.map((v,i)=>v?`<i style="flex:${v};background:${ZN[i][2]}"></i>`:'').join('')}</div>`;
+ const z=x?cuenta(x):null,top=z?z.indexOf(Math.max(...z)):-1,hay=z&&z.some(v=>v);
+ $('zonas').innerHTML=tt+(x?(L.length>1?'<div class="row">'+L.map(q=>`<button type="button" data-zs="${q.id}" aria-pressed="${q===x}">${cab(q)}</button>`).join('')+'</div>':`<p><b>${cab(x)}</b></p>`)+(hay?`<p>Estuviste más tiempo en <b>zona ${top+1}, ${ZN[top][0].toLowerCase()}</b>.</p>`+tira(z):'<p>En este entrenamiento tu pulso no llegó a la zona 1.</p>'):'<p>Estos son tus rangos. Cuando la pulsera tenga un entrenamiento, vas a ver cuántos minutos pasaste en cada uno.</p>')
+  +ZN.map((n,i)=>`<div class="zr${i===top&&hay?' top':''}" style="--z:${n[2]}"><b>Z${i+1}</b><span>${n[0]}: ${ra[i][1]?ra[i][0]+' a '+ra[i][1]:ra[i][0]+' o más'}<small>${n[1]}</small></span><b>${z?z[i]+' min':''}</b></div>`).reverse().join('');
+ if(hay&&x.dia>=menos(hoy(),2)){const f=L[0],k=cuenta(f),t=k.indexOf(Math.max(...k));if(k.some(v=>v))$('zonaHoy').innerHTML=`<h3 style="margin-top:0">Último entrenamiento: zona ${t+1}, ${ZN[t][0].toLowerCase()}</h3><p class="mut">${cab(f)}</p>${tira(k)}<div class="row" style="gap:4px 14px">${k.map((v,i)=>v?`<span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${ZN[i][2]}"></i> Z${i+1}: ${v} min</span>`:'').join('')}</div><button type="button" data-ir="entreno" style="width:100%;margin:12px 0 28px">Ver mis zonas</button>`}}
+$('zonas').onclick=e=>{const b=e.target.closest('[data-zs]');if(b){zSel=+b.dataset.zs;zonas()}};
 const lee2=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(x){return null}};
 $('edad').value=lee2('amaneci.edad')||'';$('edad').addEventListener('input',()=>{try{localStorage.setItem('amaneci.edad',JSON.stringify(+$('edad').value||null))}catch(x){}zonas()});
 const entrenosPulsera=l=>{entPul=l;zonas()};
