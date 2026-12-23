@@ -139,6 +139,7 @@ h3{font-size:19px;line-height:1.2;margin:28px 0 8px}progress{width:100%;height:1
 <details><summary>Más opciones</summary><p class="mut">Tus registros quedan guardados solo en este navegador. Si borrás sus datos, se pierden: hacé una copia cada tanto.</p>
 <button type="button" id="respaldo">Guardar una copia de mis registros</button><button type="button" id="traer">Cargar una copia</button><input type="file" id="archivo" accept=".json,application/json" hidden><p id="rmsg" role="status"></p>
 <div id="salida" hidden><button type="button" id="pcopiar">Copiar solo los datos de la pulsera</button><button type="button" id="bajar">Descargar la lectura completa</button></div>
+<button type="button" id="frec">Preguntarle a la pulsera cada cuánto mide</button><div id="frecr" role="status"></div><button type="button" id="freco" hidden>Copiar la respuesta</button>
 <button type="button" id="copiarlog">Copiar registro técnico</button><pre id="log" hidden></pre></details></div></section>
 </main>
 
@@ -505,11 +506,12 @@ const espera=ms=>new Promise(r=>setTimeout(r,ms));
 const estado=(t,v)=>{$('estado').textContent=t;if(v!=null)$('barra').value=v};
 
 /* Un pedido por vez. "quieto" corta si la pulsera deja de contestar. */
-let pedido=null,tramasS=null;
+let pedido=null,tramasS=null,oyeF=null;
 /* El sueño llega en tramas numeradas hacia atrás hasta 0. Si falta una, el kit contesta "sin sueño" y no avisa. */
 const huecoS=l=>!l.length||l.some((x,i)=>i&&x[0]!==l[i-1][0]-1)||l[l.length-1][0]!==0;
 puente.alRecibir=b=>{const h=[...b].map(x=>x.toString(16).padStart(2,'0'));
   log('< '+(h[0]==='a1'?h.slice(0,10).join('')+' (dirección oculta)':h.join('')));
+  if(oyeF&&[0xa7,0xb3,0xb8].includes(b[0]))oyeF.push(h.join(''));
   if(tramasS&&b[0]===0xe0)tramasS.push([b[1],b[2]]);
   if(pedido){pedido.ultima=b;pedido.latido()}};
 function pedir(nombre,enviar,listo,quieto=12000){return new Promise((ok,mal)=>{
@@ -699,6 +701,29 @@ async function medir(que){
   }catch(e){log('Error al medir: '+(e.name||'')+' '+e.message);$('mv').textContent='';di(e.name==='NotFoundError'?'No se eligió ninguna pulsera.':e.name==='Otra'?'Esta no es la pulsera que usás siempre en este equipo.':'No se pudo medir: '+e.message+'. Fijate que no esté conectada a otro equipo.')}
   finally{pedido=null;midiendo=null;try{puente.dispositivo&&puente.dispositivo.gatt.disconnect()}catch(e){}ocupado=false;$('leer').disabled=false;$('mp').hidden=$('mo').hidden=false;$('mx').hidden=true;$('barra').hidden=true;pintarLog()}}
 $('mp').onclick=()=>medir('pulso');$('mo').onclick=()=>medir('oxígeno');$('mx').onclick=()=>midiendo&&midiendo();addEventListener('salemedir',()=>midiendo&&midiendo());
+/* Pregunta si la pulsera deja elegir cada cuánto mide. Al conectarse, la pulsera informa qué funciones tiene.
+   El detalle (B3 02) se pide solo si dice que sí: en las que dicen que no, B3 es otro comando y podría tocar el control de oxígeno. */
+const QMIDE=['Pulso','Presión','Glucosa','Estrés','Oxígeno','Temperatura','Lorenz','HRV','Componentes en sangre'];
+async function frecuencia(){
+  if(ocupado)return;ocupado=true;$('leer').disabled=$('frec').disabled=true;$('freco').hidden=true;const L=[],di=t=>{$('frecr').textContent='';t.forEach(x=>{const p=document.createElement('p');p.textContent=x;$('frecr').append(p)})};oyeF=[];
+  try{
+    di(['Conectando…']);let x=null;try{const id=localStorage.getItem('amaneci.dispositivo');if(id&&navigator.bluetooth.getDevices)x=(await navigator.bluetooth.getDevices()).find(q=>q.id===id)||null}catch(e){}
+    await conectar(false,false,x);di(['Preguntando…']);
+    /* Cuarto paquete de funciones, byte 12: 1 si se puede elegir el intervalo. */
+    const f4=oyeF.find(h=>h.startsWith('a7')&&h.endsWith('04')),dice=f4?parseInt(f4.slice(24,26),16):null;
+    if(dice){log('Pido: ajustes de medición');fn.veepooSendReadB3AutoTestFeatureDataManager();await espera(3500)}if(!puente.dispositivo.gatt.connected)throw new Error('se cortó la conexión');
+    /* Se arma acá y no con el kit: el kit elige cómo interpretar B3 según lo que la pulsera declara. Cada ajuste es A1, largo y datos. */
+    const c=[],t3=oyeF.filter(h=>h.startsWith('b302')),B=t3.flatMap(h=>h.slice(8).match(/../g)||[]).map(v=>parseInt(v,16));
+    for(let i=3;i<B.length-34;i++)if(B[i]===0xa1&&B[i+1]>=33){const v=B.slice(i+2,i+2+B[i+1]);if(v[5]<9&&!c.some(q=>q.p_fun_type_content===v[5]))c.push({p_fun_type_content:v[5],p_fun_switch:v[8],p_step_unit:v[11]+v[12]*256,p_time_interval_modify:v[16],p_meas_inv:v[25]+v[26]*256});i+=1+B[i+1]}
+    const pu=c.find(q=>q.p_fun_type_content===0);
+    L.push(dice==null?'La pulsera no informó sus funciones. Probá de nuevo.':!dice?'Tu pulsera dice que no: no deja cambiar cada cuánto mide.':!c.length?'Tu pulsera dice que sí tiene el ajuste, pero no mandó el detalle.':pu&&pu.p_time_interval_modify?'Tu pulsera deja cambiar cada cuánto mide el pulso.':pu?'Tu pulsera muestra el ajuste del pulso, pero no deja cambiarlo.':'Tu pulsera tiene ajustes, pero ninguno es para el pulso.');
+    c.forEach(q=>L.push((QMIDE[q.p_fun_type_content]||'Función '+q.p_fun_type_content)+': '+(q.p_fun_switch?'prendido':'apagado')+', '+(q.p_meas_inv?'cada '+q.p_meas_inv+' min':'intervalo 0, automático')+'. Paso mínimo: '+q.p_step_unit+' min. '+(q.p_time_interval_modify?'Se puede cambiar.':'No se puede cambiar.')));
+    const ms=datos&&datos.resumen?datos.resumen.min.map(q=>q[0]):[],sa=ms.slice(1).map((t,k)=>(t-ms[k])/6e4).sort((a,b)=>a-b);if(sa.length>20)L.push('En tu última lectura midió el pulso cada '+Math.round(sa[sa.length>>1])+' min, '+ms.length+' veces entre ayer y hoy.');
+    di(L);
+    $('freco').hidden=false;const crudo=[...oyeF];$('freco').onclick=e=>copiar(e.currentTarget,['Frecuencia de medición de la pulsera',...L,'Función informada: '+(dice==null?'sin dato':dice),'','Datos crudos:',...crudo].join('\n'))
+  }catch(e){log('Error al preguntar: '+(e.name||'')+' '+e.message);di([e.name==='NotFoundError'?'No se eligió ninguna pulsera.':e.name==='Otra'?'Esta no es la pulsera que usás siempre en este equipo.':'No se pudo preguntar: '+e.message+'. Fijate que no esté conectada a otro equipo y probá de nuevo.'])}
+  finally{oyeF=null;try{puente.dispositivo&&puente.dispositivo.gatt.disconnect()}catch(e){}ocupado=false;$('leer').disabled=$('frec').disabled=false;$('barra').hidden=true;estado('');pintarLog()}}
+$('frec').onclick=frecuencia;
 /* Lee sola al abrir o al volver a la página, si el navegador deja reconectar una pulsera ya elegida. */
 let ultimoIntento=0;
 async function sola(){
@@ -713,6 +738,6 @@ $('copiarlog').onclick=e=>copiar(e.currentTarget,lineas.join('\n')||'Vacío');
 $('bajar').onclick=()=>{const {resumen:_,...d}=datos,a=nodo('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='pulsera-'+iso(new Date()).slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 try{const u=JSON.parse(localStorage.getItem('amaneci.lectura'));if(u&&iso(new Date(u.leida)).slice(0,10)===iso(new Date()).slice(0,10)){datos=u;mostrar(u)}}catch(e){log('Lectura guardada: '+e.message)}
 sola();
-if(!navigator.bluetooth){$('leer').disabled=$('mp').disabled=$('mo').disabled=true;estado('Este navegador no tiene Bluetooth web. En la compu usá Chrome y en el iPhone, Bluefy.')}
+if(!navigator.bluetooth){$('leer').disabled=$('mp').disabled=$('mo').disabled=$('frec').disabled=true;estado('Este navegador no tiene Bluetooth web. En la compu usá Chrome y en el iPhone, Bluefy.')}
 })();
 </script></body></html>
